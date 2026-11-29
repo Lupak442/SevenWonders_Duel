@@ -37,6 +37,7 @@ export function createInitialWallGoState(options: {
   difficulty?: WallGoDifficulty;
   playerNames?: string[];
   firstPlayer?: number | 'random';
+  aiSeats?: number[];
 }): WallGoState {
   const {
     mode,
@@ -44,19 +45,23 @@ export function createInitialWallGoState(options: {
     difficulty = 'normal',
     playerNames = [],
     firstPlayer = 0,
+    aiSeats,
   } = options;
   const starter =
     firstPlayer === 'random'
       ? Math.floor(Math.random() * playerCount)
       : ((firstPlayer % playerCount) + playerCount) % playerCount;
-  const players: WallGoPlayer[] = Array.from({ length: playerCount }, (_, idx) => ({
-    id: idx,
-    name:
-      playerNames[idx]?.trim() ||
-      (mode === 'ai' && idx > 0 ? `데블스 봇 ${idx}` : `플레이어 ${idx + 1}`),
-    isAI: mode === 'ai' && idx > 0,
-    wallBreakLeft: playerCount === 3 ? 1 : 0,
-  }));
+  const players: WallGoPlayer[] = Array.from({ length: playerCount }, (_, idx) => {
+    const isBot = aiSeats ? aiSeats.includes(idx) : mode === 'ai' && idx > 0;
+    return {
+      id: idx,
+      name:
+        playerNames[idx]?.trim() ||
+        (isBot ? `데블스 봇 ${idx}` : `플레이어 ${idx + 1}`),
+      isAI: isBot,
+      wallBreakLeft: playerCount === 3 ? 1 : 0,
+    };
+  });
 
   const setupOrder = buildSnakeOrder(playerCount, starter);
 

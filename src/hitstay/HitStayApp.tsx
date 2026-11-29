@@ -586,16 +586,25 @@ export const HitStayApp: React.FC<HitStayAppProps> = ({ onBackToSevenWonders }) 
           </div>
         </div>
 
-        {/* Optional Deck Counter Drawer */}
+        {/* Optional Fair Deck Counter Drawer (only subtracts cards visible to viewer — never leaks hidden opponent cards!) */}
         {state.showDeckCounter && showDeckPanel && (
           <div className="hs-deck-counter">
             {DECK_COMPOSITION.map(({ value, count }) => {
-              const rem = state.deck.filter((c) => c.value === value).length;
+              let visibleUsed = 0;
+              for (const p of state.players) {
+                const isMe = p.id === viewerIdx;
+                for (const c of p.hand) {
+                  if (c.value === value && (c.faceUp || isMe || p.revealedHandOnEnd)) {
+                    visibleUsed++;
+                  }
+                }
+              }
+              const unseenRem = Math.max(0, count - visibleUsed);
               return (
-                <div key={value} className={`hs-dc-chip ${rem === 0 ? 'is-empty' : ''}`}>
+                <div key={value} className={`hs-dc-chip ${unseenRem === 0 ? 'is-empty' : ''}`}>
                   <span className="hs-dc-val">{value}</span>
                   <span className="hs-dc-rem">
-                    {rem}/{count}
+                    {unseenRem}/{count}
                   </span>
                 </div>
               );

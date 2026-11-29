@@ -62,6 +62,7 @@ export const WallGoApp: React.FC<WallGoAppProps> = ({ onBackToSevenWonders }) =>
     initialRoomParam ? 'online' : 'ai'
   );
   const [playerCount, setPlayerCount] = useState<2 | 3>(2);
+  const [onlineWithBot, setOnlineWithBot] = useState(false);
   const [difficulty, setDifficulty] = useState<WallGoDifficulty>('normal');
   const [p1Name, setP1Name] = useState('플레이어 1');
   const [p2Name, setP2Name] = useState('플레이어 2');
@@ -99,16 +100,19 @@ export const WallGoApp: React.FC<WallGoAppProps> = ({ onBackToSevenWonders }) =>
     });
   }, []);
 
-  // AI turn loop
+  // AI turn loop (in online mode, only Host (seat 0) runs AI turns and syncs!)
   useEffect(() => {
     if (!state || state.phase === 'game_over') return;
+    const humanNeeded = state.players.filter((p) => !p.isAI).length;
+    if (state.mode === 'online' && joinedCount < humanNeeded) return;
     if (!state.players[state.currentPlayer]?.isAI) return;
+    if (state.mode === 'online' && myOnlineIdx !== 0) return;
 
     const timer = window.setTimeout(() => {
-      setState((prev) => (prev ? performWallGoAITurn(prev) : prev));
-    }, 480);
+      applyAndSync((prev) => performWallGoAITurn(prev));
+    }, 520);
     return () => window.clearTimeout(timer);
-  }, [state]);
+  }, [state, joinedCount, myOnlineIdx, applyAndSync]);
 
   // Reset 90-second turn timer on each phase/turn/step change
   const phaseKey = state
@@ -120,8 +124,12 @@ export const WallGoApp: React.FC<WallGoAppProps> = ({ onBackToSevenWonders }) =>
 
   // 90-second countdown: ticks visibly for ALL players (including waiting opponents),
   // while only the active player's client triggers timeout sync.
-  const isWaitingOnline =
-    Boolean(state && state.mode === 'online' && joinedCount < state.playerCount);
+  const humanNeededForOnline = state
+    ? state.players.filter((p) => !p.isAI).length
+    : playerCount;
+  const isWaitingOnline = Boolean(
+    state && state.mode === 'online' && joinedCount < humanNeededForOnline
+  );
   const shouldTickTimer = Boolean(
     state &&
       !isWaitingOnline &&
@@ -226,17 +234,26 @@ export const WallGoApp: React.FC<WallGoAppProps> = ({ onBackToSevenWonders }) =>
   };
 
   const createOnlineRoom = () => {
+    const useBotIn3P = playerCount === 3 && onlineWithBot;
+    const aiSeats = useBotIn3P ? [2] : [];
+    const maxHumans = useBotIn3P ? 2 : playerCount;
     const initial = createInitialWallGoState({
       mode: 'online',
       playerCount,
-      playerNames: [p1Name.trim() || '호스트', '대기 중 2', '대기 중 3'],
+      difficulty,
+      aiSeats,
+      playerNames: [
+        p1Name.trim() || '호스트',
+        '대기 중 2',
+        useBotIn3P ? '데블스 봇' : '대기 중 3',
+      ],
       firstPlayer: 'random',
     });
     connectOnline((ws) => {
       ws.send(
         JSON.stringify({
           type: 'create_room',
-          maxPlayers: playerCount,
+          maxPlayers: maxHumans,
           state: initial,
         })
       );
@@ -427,6 +444,16 @@ export const WallGoApp: React.FC<WallGoAppProps> = ({ onBackToSevenWonders }) =>
 
             {tab === 'online' && (
               <div className="online-actions">
+                {playerCount === 3 && (
+                  <label className="hs-option-check">
+                    <input
+                      type="checkbox"
+                      checked={onlineWithBot}
+                      onChange={(e) => setOnlineWithBot(e.target.checked)}
+                    />
+                    <span>3번 자리에 AI 봇 추가 (사람 2명 + 봇 1명)</span>
+                  </label>
+                )}
                 <label className="field-label">
                   서버 주소 (WebSocket)
                   <input
@@ -477,7 +504,7 @@ export const WallGoApp: React.FC<WallGoAppProps> = ({ onBackToSevenWonders }) =>
 
   // ======================== GAME ARENA VIEW ========================
   const isOnlineWaiting =
-    state.mode === 'online' && joinedCount < state.playerCount;
+    state.mode === 'online' && joinedCount < humanNeededForOnline;
   const canInteract =
     !isOnlineWaiting &&
     state.phase !== 'game_over' &&
@@ -643,7 +670,7 @@ export const WallGoApp: React.FC<WallGoAppProps> = ({ onBackToSevenWonders }) =>
               {state.playerCount === 3 && (
                 <span className={`wg-wb-badge ${p.wallBreakLeft === 0 ? 'used' : ''}`}>
                   <Hammer size={11} />
-                  {p.wallBreakLeft > 0 ? '벽부수기 1' : '사용함'}
+                  {p.wallBreakLeft > 0 ? '벽부수기 남음 (1)' : '벽부수기 사용됨'}
                 </span>
               )}
             </div>
@@ -787,7 +814,7 @@ export const WallGoApp: React.FC<WallGoAppProps> = ({ onBackToSevenWonders }) =>
             <div className="modal-header">
               <div>
                 <h3>
-                  참가자 대기 중 ({joinedCount}/{state.playerCount})
+                  참가자 대기 중 ({joinedCount}/{humanNeededForOnline})
                 </h3>
                 <p className="modal-sub">
                   친구들에게 방 코드 또는 초대 링크를 공유하세요.
