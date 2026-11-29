@@ -18,6 +18,9 @@ import {
 } from 'lucide-react';
 import { createInitialGameState } from '../engine/game';
 import { GameState } from '../engine/types';
+import { createInitialGradationState } from '../gradation/engine';
+import { GradationApp } from '../gradation/GradationApp';
+import { GradationState } from '../gradation/types';
 import { createInitialHitStayState } from '../hitstay/engine';
 import { HitStayApp } from '../hitstay/HitStayApp';
 import { HitStayState, SeatConfig } from '../hitstay/types';
@@ -63,7 +66,7 @@ export const PartyHub: React.FC<PartyHubProps> = ({
   const [copied, setCopied] = useState<'code' | 'link' | null>(null);
 
   // Host game picker state
-  const [selectedGame, setSelectedGame] = useState<'seven' | 'wallgo' | 'hitstay'>('hitstay');
+  const [selectedGame, setSelectedGame] = useState<'seven' | 'wallgo' | 'hitstay' | 'gradation'>('hitstay');
   const [wallGoMode, setWallGoMode] = useState<2 | 3>(2);
   const [fillBots, setFillBots] = useState(true);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -155,8 +158,12 @@ export const PartyHub: React.FC<PartyHubProps> = ({
   }, [room, myMemberId]);
 
   const maxPlayers =
-    selectedGame === 'seven' ? 2 : selectedGame === 'wallgo' ? wallGoMode : 4;
-  const minPlayers = selectedGame === 'seven' ? 2 : 2;
+    selectedGame === 'seven' || selectedGame === 'gradation'
+      ? 2
+      : selectedGame === 'wallgo'
+        ? wallGoMode
+        : 4;
+  const minPlayers = selectedGame === 'seven' || selectedGame === 'gradation' ? 2 : 2;
 
   // Keep selectedIds valid when members or maxPlayers change
   useEffect(() => {
@@ -204,8 +211,8 @@ export const PartyHub: React.FC<PartyHubProps> = ({
       .map((id) => room.members.find((m) => m.id === id))
       .filter((m): m is NonNullable<typeof m> => Boolean(m));
 
-    if (selectedGame === 'seven' && chosenMembers.length < 2) {
-      setErrorMsg('세븐 원더스 듀얼은 2명의 출전자가 필요합니다.');
+    if ((selectedGame === 'seven' || selectedGame === 'gradation') && chosenMembers.length < 2) {
+      setErrorMsg('이 게임은 2명의 출전자가 필요합니다.');
       return;
     }
     if (selectedGame === 'wallgo' && chosenMembers.length < 2 && !fillBots) {
@@ -227,6 +234,14 @@ export const PartyHub: React.FC<PartyHubProps> = ({
         p0Name: chosenMembers[0].name,
         p1Name: chosenMembers[1].name,
         firstPlayer: 'random',
+      });
+    } else if (selectedGame === 'gradation') {
+      initialState = createInitialGradationState({
+        mode: 'online',
+        difficulty: 'normal',
+        p0Name: chosenMembers[0].name,
+        p1Name: chosenMembers[1].name,
+        firstLead: 'random',
       });
     } else if (selectedGame === 'wallgo') {
       const targetCount = wallGoMode;
@@ -353,6 +368,19 @@ export const PartyHub: React.FC<PartyHubProps> = ({
               mySeatIndex,
               isHost,
               syncedState: room.gameState as HitStayState,
+              onSyncState: handleSyncState,
+              onReturnToHub: handleReturnToHub,
+            }}
+          />
+        )}
+
+        {room.activeGame === 'gradation' && (
+          <GradationApp
+            onBackToSevenWonders={handleReturnToHub}
+            partyBridge={{
+              mySeatIndex,
+              isHost,
+              syncedState: room.gameState as GradationState,
               onSyncState: handleSyncState,
               onReturnToHub: handleReturnToHub,
             }}
@@ -593,6 +621,17 @@ export const PartyHub: React.FC<PartyHubProps> = ({
                     </div>
                     <div className="party-game-card-meta">2~4인 서바이벌 포커 · 비밀패 보호</div>
                   </button>
+
+                  <button
+                    type="button"
+                    className={`party-game-card ${selectedGame === 'gradation' ? 'active' : ''}`}
+                    onClick={() => setSelectedGame('gradation')}
+                  >
+                    <div className="party-game-card-title">
+                      <Sparkles size={17} color="#e2e8f0" /> 그라데이션
+                    </div>
+                    <div className="party-game-card-meta">2인 숫자·색깔 추리 · 나머지 관전</div>
+                  </button>
                 </div>
 
                 {(selectedGame === 'wallgo' || selectedGame === 'hitstay') && (
@@ -657,7 +696,7 @@ export const PartyHub: React.FC<PartyHubProps> = ({
                   style={{ width: '100%', padding: '14px', fontSize: '1.02rem' }}
                   onClick={handleStartSelectedGame}
                   disabled={
-                    selectedGame === 'seven'
+                    selectedGame === 'seven' || selectedGame === 'gradation'
                       ? selectedIds.length < minPlayers
                       : selectedIds.length < 1
                   }
@@ -665,9 +704,11 @@ export const PartyHub: React.FC<PartyHubProps> = ({
                   <Play size={18} />
                   {selectedGame === 'seven'
                     ? `세븐 원더스 듀얼 시작 (${selectedIds.length}명 출전)`
-                    : selectedGame === 'wallgo'
-                    ? `벽바둑 2 (${wallGoMode}인전) 시작 (${selectedIds.length}명 출전)`
-                    : `힛 & 스테이 시작 (${selectedIds.length}명 출전)`}
+                    : selectedGame === 'gradation'
+                      ? `그라데이션 시작 (${selectedIds.length}명 출전)`
+                      : selectedGame === 'wallgo'
+                        ? `벽바둑 2 (${wallGoMode}인전) 시작 (${selectedIds.length}명 출전)`
+                        : `힛 & 스테이 시작 (${selectedIds.length}명 출전)`}
                 </button>
               </>
             ) : (

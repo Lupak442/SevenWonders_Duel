@@ -24,6 +24,7 @@ import {
 } from './components/Modals';
 import { PlayerPanel } from './components/PlayerPanel';
 import { PyramidBoard } from './components/PyramidBoard';
+import { GradationApp } from './gradation/GradationApp';
 import { HitStayApp } from './hitstay/HitStayApp';
 import { PartyHub } from './party/PartyHub';
 import { PartyBridge } from './party/types';
@@ -51,9 +52,10 @@ export function App({ partyBridge }: { partyBridge?: PartyBridge<GameState> } = 
     if (params.get('party')) return 'party' as const;
     if (params.get('wg')) return 'wallgo' as const;
     if (params.get('hs')) return 'hitstay' as const;
+    if (params.get('gd')) return 'gradation' as const;
     return 'seven' as const;
   })();
-  const [activeGame, setActiveGame] = useState<'seven' | 'wallgo' | 'hitstay' | 'party'>(
+  const [activeGame, setActiveGame] = useState<'seven' | 'wallgo' | 'hitstay' | 'gradation' | 'party'>(
     initialGame
   );
   const [state, setState] = useState<GameState | null>(
@@ -265,6 +267,10 @@ export function App({ partyBridge }: { partyBridge?: PartyBridge<GameState> } = 
     return <HitStayApp onBackToSevenWonders={() => setActiveGame('seven')} />;
   }
 
+  if (!partyBridge && activeGame === 'gradation') {
+    return <GradationApp onBackToSevenWonders={() => setActiveGame('seven')} />;
+  }
+
   if (!state) {
     return (
       <>
@@ -276,6 +282,7 @@ export function App({ partyBridge }: { partyBridge?: PartyBridge<GameState> } = 
           onOpenRules={() => setShowRules(true)}
           onSwitchToWallGo={() => setActiveGame('wallgo')}
           onSwitchToHitStay={() => setActiveGame('hitstay')}
+          onSwitchToGradation={() => setActiveGame('gradation')}
           onSwitchToParty={() => setActiveGame('party')}
           onlineStatus={onlineStatus}
         />

@@ -18,6 +18,7 @@ interface LobbyProps {
   onOpenRules: () => void;
   onSwitchToWallGo: () => void;
   onSwitchToHitStay: () => void;
+  onSwitchToGradation: () => void;
   onSwitchToParty: () => void;
   onlineStatus: string | null;
 }
@@ -42,6 +43,7 @@ export const Lobby: React.FC<LobbyProps> = ({
   onOpenRules,
   onSwitchToWallGo,
   onSwitchToHitStay,
+  onSwitchToGradation,
   onSwitchToParty,
   onlineStatus,
 }) => {
@@ -90,6 +92,14 @@ export const Lobby: React.FC<LobbyProps> = ({
         >
           <Dices size={14} />
           <span>힛 &amp; 스테이</span>
+        </button>
+        <button
+          type="button"
+          className="game-switch-pill"
+          onClick={onSwitchToGradation}
+        >
+          <Sparkles size={14} />
+          <span>그라데이션</span>
         </button>
       </div>
       <div className="lobby-ambient-glow" aria-hidden="true" />

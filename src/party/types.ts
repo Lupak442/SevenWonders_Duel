@@ -1,4 +1,4 @@
-export type PartyGameId = 'hub' | 'seven' | 'wallgo' | 'hitstay';
+export type PartyGameId = 'hub' | 'seven' | 'wallgo' | 'hitstay' | 'gradation';
 
 export interface PartyMember {
   id: string;
