@@ -62,6 +62,7 @@ export const HitStayApp: React.FC<HitStayAppProps> = ({ onBackToSevenWonders }) 
   );
   const [seatCount, setSeatCount] = useState<2 | 3 | 4>(4);
   const [difficulty, setDifficulty] = useState<HitStayDifficulty>('normal');
+  const [hostSeatIdx, setHostSeatIdx] = useState(0);
   const [seats, setSeats] = useState<SeatConfig[]>([
     { name: '플레이어 1', isAI: false },
     { name: '포커 봇 1', isAI: true },
@@ -120,9 +121,10 @@ export const HitStayApp: React.FC<HitStayAppProps> = ({ onBackToSevenWonders }) 
   }, [state, isOnlineWaiting, myOnlineSeat, applyAndSync]);
 
   const activeSeats = seats.slice(0, seatCount);
+  const effectiveHostIdx = Math.min(hostSeatIdx, seatCount - 1);
 
   const toggleSeatType = (idx: number) => {
-    if (idx === 0) return;
+    if (idx === effectiveHostIdx) return;
     setSeats((prev) =>
       prev.map((s, i) =>
         i === idx
@@ -132,6 +134,13 @@ export const HitStayApp: React.FC<HitStayAppProps> = ({ onBackToSevenWonders }) 
             }
           : s
       )
+    );
+  };
+
+  const makeHostSeat = (idx: number) => {
+    setHostSeatIdx(idx);
+    setSeats((prev) =>
+      prev.map((s, i) => (i === idx ? { ...s, isAI: false } : s))
     );
   };
 
@@ -165,18 +174,18 @@ export const HitStayApp: React.FC<HitStayAppProps> = ({ onBackToSevenWonders }) 
       const msg = JSON.parse(ev.data);
       if (msg.type === 'room_created') {
         setRoomCode(msg.code);
-        setMyOnlineSeat(0);
+        setMyOnlineSeat(effectiveHostIdx);
         setJoinedCount(1);
         setOnlineStatus(`방 생성 완료! 코드: ${msg.code}`);
       } else if (msg.type === 'opponent_joined') {
         setJoinedCount(msg.joinedCount ?? 2);
         setState((prev) => {
           if (!prev) return prev;
-          // Assign incoming human to the N-th human seat
-          const humanIndices = prev.players
-            .map((p, i) => (!p.isAI ? i : -1))
+          // Assign incoming human to the N-th non-host human seat
+          const otherHumanIndices = prev.players
+            .map((p, i) => (!p.isAI && i !== effectiveHostIdx ? i : -1))
             .filter((i) => i >= 0);
-          const seatIdx = humanIndices[msg.playerIndex] ?? msg.playerIndex;
+          const seatIdx = otherHumanIndices[msg.playerIndex - 1] ?? msg.playerIndex;
           const players = prev.players.map((p, i) =>
             i === seatIdx ? { ...p, name: msg.playerName || p.name } : p
           );
@@ -208,13 +217,13 @@ export const HitStayApp: React.FC<HitStayAppProps> = ({ onBackToSevenWonders }) 
   };
 
   const createOnlineRoom = () => {
-    // Ensure at least 2 human seats for online
     const configured = activeSeats.map((s, idx) =>
-      idx === 0 ? { ...s, isAI: false } : s
+      idx === effectiveHostIdx ? { ...s, isAI: false } : s
     );
     const humans = configured.filter((s) => !s.isAI).length;
     if (humans < 2) {
-      configured[1] = { name: '상대 플레이어', isAI: false };
+      const otherIdx = effectiveHostIdx === 0 ? 1 : 0;
+      configured[otherIdx] = { name: '상대 플레이어', isAI: false };
     }
     const needed = configured.filter((s) => !s.isAI).length;
     setHumanNeeded(needed);
@@ -338,19 +347,29 @@ export const HitStayApp: React.FC<HitStayAppProps> = ({ onBackToSevenWonders }) 
                       onChange={(e) => updateSeatName(idx, e.target.value)}
                       maxLength={12}
                     />
-                    {idx === 0 ? (
+                    {idx === effectiveHostIdx ? (
                       <span className="hs-seat-tag is-host">방장(나)</span>
                     ) : tab === 'ai' ? (
                       <span className="hs-seat-tag is-bot">봇</span>
                     ) : (
-                      <button
-                        type="button"
-                        className={`hs-seat-toggle ${s.isAI ? 'is-bot' : 'is-human'}`}
-                        onClick={() => toggleSeatType(idx)}
-                      >
-                        {s.isAI ? <Bot size={13} /> : <User size={13} />}
-                        <span>{s.isAI ? '봇' : '사람'}</span>
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          className="hs-seat-host-btn"
+                          title="이 자리를 방장(나) 위치로 변경"
+                          onClick={() => makeHostSeat(idx)}
+                        >
+                          내 자리
+                        </button>
+                        <button
+                          type="button"
+                          className={`hs-seat-toggle ${s.isAI ? 'is-bot' : 'is-human'}`}
+                          onClick={() => toggleSeatType(idx)}
+                        >
+                          {s.isAI ? <Bot size={13} /> : <User size={13} />}
+                          <span>{s.isAI ? '봇' : '사람'}</span>
+                        </button>
+                      </>
                     )}
                   </div>
                 ))}
@@ -690,9 +709,24 @@ export const HitStayApp: React.FC<HitStayAppProps> = ({ onBackToSevenWonders }) 
                     </span>
                   ) : null}
                   {visibleSum !== null && !p.eliminated && (
-                    <span className={`hs-sum-badge ${isBusted ? 'is-bust' : ''}`}>
+                    <span
+                      className={`hs-sum-badge ${
+                        isBusted
+                          ? 'is-bust'
+                          : state.phase === 'round_end' || state.phase === 'game_over'
+                            ? isWinner
+                              ? 'is-round-win'
+                              : 'is-round-lose'
+                            : ''
+                      }`}
+                    >
                       합 {visibleSum} ({p.hand.length}장)
-                      {isBusted ? ' 버스트!' : ''}
+                      {isBusted
+                        ? ' 버스트!'
+                        : (state.phase === 'round_end' || state.phase === 'game_over') &&
+                            isWinner
+                          ? ' 🏆승리'
+                          : ''}
                     </span>
                   )}
                 </div>

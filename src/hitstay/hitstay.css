@@ -332,8 +332,30 @@
 }
 
 .hs-player-card.is-winner {
-  border-color: #4ade80;
-  box-shadow: 0 0 22px rgba(74, 222, 128, 0.3);
+  border-color: #fde047;
+  background: linear-gradient(145deg, rgba(234, 179, 8, 0.34), rgba(22, 163, 74, 0.24));
+  box-shadow: 0 0 28px rgba(250, 204, 21, 0.45);
+}
+
+.hs-seat-host-btn {
+  padding: 5px 7px;
+  border-radius: 8px;
+  border: 1px solid rgba(250, 204, 21, 0.4);
+  background: rgba(234, 179, 8, 0.14);
+  color: var(--gold-light);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.hs-sum-badge.is-round-win {
+  background: linear-gradient(135deg, #ca8a04, #fde047);
+  color: #090d16;
+  font-weight: 800;
+}
+
+.hs-sum-badge.is-round-lose {
+  background: rgba(100, 116, 139, 0.28);
+  color: #cbd5e1;
 }
 
 .hs-p-head {

@@ -900,6 +900,40 @@ export const WallGoApp: React.FC<WallGoAppProps> = ({ onBackToSevenWonders }) =>
             </table>
 
             <div className="gameover-actions">
+              {state.playerCount === 3 && (
+                <button
+                  type="button"
+                  className="action-btn btn-finals"
+                  onClick={() =>
+                    applyAndSync((s) => {
+                      const t = computeTerritories(s);
+                      // Rank players by (not disqualified, area desc, maxSingle desc) and take top 2
+                      const ranked = [...s.players].sort((a, b) => {
+                        if (a.disqualified !== b.disqualified) return a.disqualified ? 1 : -1;
+                        if (t.areas[b.id] !== t.areas[a.id]) return t.areas[b.id] - t.areas[a.id];
+                        return t.maxSingle[b.id] - t.maxSingle[a.id];
+                      });
+                      const finalists = ranked.slice(0, 2);
+                      const aiSeats = finalists
+                        .map((p, idx) => (p.isAI ? idx : -1))
+                        .filter((idx) => idx >= 0);
+                      return createInitialWallGoState({
+                        mode: s.mode,
+                        playerCount: 2,
+                        difficulty: s.difficulty,
+                        aiSeats,
+                        playerNames: finalists.map((p) => p.name),
+                        firstPlayer: 'random',
+                      });
+                    })
+                  }
+                >
+                  <span className="ab-title-icon">
+                    <Trophy size={15} />
+                    결승전 (1·2위 1:1)
+                  </span>
+                </button>
+              )}
               <button
                 type="button"
                 className="action-btn btn-build"
