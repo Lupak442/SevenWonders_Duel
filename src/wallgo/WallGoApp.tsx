@@ -32,11 +32,13 @@ import {
   placeInitialPiece,
   placeWall,
 } from './engine';
+import { PartyBridge } from '../party/types';
 import { WallEdge, WallGoDifficulty, WallGoState } from './types';
 import './wallgo.css';
 
 interface WallGoAppProps {
   onBackToSevenWonders: () => void;
+  partyBridge?: PartyBridge<WallGoState>;
 }
 
 function getDefaultWsUrl(): string {
@@ -49,8 +51,13 @@ function getDefaultWsUrl(): string {
 
 const PLAYER_COLORS = ['#38bdf8', '#fb7185', '#facc15'];
 
-export const WallGoApp: React.FC<WallGoAppProps> = ({ onBackToSevenWonders }) => {
-  const [state, setState] = useState<WallGoState | null>(null);
+export const WallGoApp: React.FC<WallGoAppProps> = ({
+  onBackToSevenWonders,
+  partyBridge,
+}) => {
+  const [state, setState] = useState<WallGoState | null>(
+    partyBridge ? partyBridge.syncedState : null
+  );
   const [showRules, setShowRules] = useState(false);
 
   // Lobby form state
@@ -89,30 +96,46 @@ export const WallGoApp: React.FC<WallGoAppProps> = ({ onBackToSevenWonders }) =>
     setJoinedCount(1);
   }, []);
 
-  const applyAndSync = useCallback((updater: (prev: WallGoState) => WallGoState) => {
-    setState((prev) => {
-      if (!prev) return prev;
-      const next = updater(prev);
-      if (next.mode === 'online' && wsRef.current?.readyState === WebSocket.OPEN) {
-        wsRef.current.send(JSON.stringify({ type: 'sync_state', state: next }));
-      }
-      return next;
-    });
-  }, []);
+  // Sync with Party Room when embedded in PartyHub
+  useEffect(() => {
+    if (!partyBridge) return;
+    setState(partyBridge.syncedState);
+    setMyOnlineIdx(partyBridge.mySeatIndex);
+  }, [partyBridge?.syncedState, partyBridge?.mySeatIndex]);
 
-  // AI turn loop (in online mode, only Host (seat 0) runs AI turns and syncs!)
+  const applyAndSync = useCallback(
+    (updater: (prev: WallGoState) => WallGoState) => {
+      setState((prev) => {
+        if (!prev) return prev;
+        const next = updater(prev);
+        if (partyBridge) {
+          partyBridge.onSyncState(next);
+        } else if (next.mode === 'online' && wsRef.current?.readyState === WebSocket.OPEN) {
+          wsRef.current.send(JSON.stringify({ type: 'sync_state', state: next }));
+        }
+        return next;
+      });
+    },
+    [partyBridge]
+  );
+
+  // AI turn loop (in online mode, only Host runs AI turns and syncs!)
   useEffect(() => {
     if (!state || state.phase === 'game_over') return;
     const humanNeeded = state.players.filter((p) => !p.isAI).length;
-    if (state.mode === 'online' && joinedCount < humanNeeded) return;
+    if (!partyBridge && state.mode === 'online' && joinedCount < humanNeeded) return;
     if (!state.players[state.currentPlayer]?.isAI) return;
-    if (state.mode === 'online' && myOnlineIdx !== 0) return;
+    if (partyBridge) {
+      if (!partyBridge.isHost) return;
+    } else if (state.mode === 'online' && myOnlineIdx !== 0) {
+      return;
+    }
 
     const timer = window.setTimeout(() => {
       applyAndSync((prev) => performWallGoAITurn(prev));
     }, 520);
     return () => window.clearTimeout(timer);
-  }, [state, joinedCount, myOnlineIdx, applyAndSync]);
+  }, [state, joinedCount, myOnlineIdx, applyAndSync, partyBridge]);
 
   // Reset 90-second turn timer on each phase/turn/step change
   const phaseKey = state
@@ -128,7 +151,7 @@ export const WallGoApp: React.FC<WallGoAppProps> = ({ onBackToSevenWonders }) =>
     ? state.players.filter((p) => !p.isAI).length
     : playerCount;
   const isWaitingOnline = Boolean(
-    state && state.mode === 'online' && joinedCount < humanNeededForOnline
+    !partyBridge && state && state.mode === 'online' && joinedCount < humanNeededForOnline
   );
   const shouldTickTimer = Boolean(
     state &&
@@ -504,15 +527,17 @@ export const WallGoApp: React.FC<WallGoAppProps> = ({ onBackToSevenWonders }) =>
 
   // ======================== GAME ARENA VIEW ========================
   const isOnlineWaiting =
-    state.mode === 'online' && joinedCount < humanNeededForOnline;
+    !partyBridge && state.mode === 'online' && joinedCount < humanNeededForOnline;
   const canInteract =
     !isOnlineWaiting &&
     state.phase !== 'game_over' &&
-    (state.mode === 'local'
-      ? true
-      : state.mode === 'ai'
-        ? !state.players[state.currentPlayer]?.isAI
-        : state.currentPlayer === myOnlineIdx);
+    (partyBridge
+      ? partyBridge.mySeatIndex !== null && state.currentPlayer === partyBridge.mySeatIndex
+      : state.mode === 'local'
+        ? true
+        : state.mode === 'ai'
+          ? !state.players[state.currentPlayer]?.isAI
+          : state.currentPlayer === myOnlineIdx);
 
   const terr = computeTerritories(state);
   const currentP = state.players[state.currentPlayer];

@@ -18,6 +18,7 @@ interface LobbyProps {
   onOpenRules: () => void;
   onSwitchToWallGo: () => void;
   onSwitchToHitStay: () => void;
+  onSwitchToParty: () => void;
   onlineStatus: string | null;
 }
 
@@ -41,6 +42,7 @@ export const Lobby: React.FC<LobbyProps> = ({
   onOpenRules,
   onSwitchToWallGo,
   onSwitchToHitStay,
+  onSwitchToParty,
   onlineStatus,
 }) => {
   const [difficulty, setDifficulty] = useState<AIDifficulty>('normal');
@@ -60,6 +62,19 @@ export const Lobby: React.FC<LobbyProps> = ({
   return (
     <div className="lobby-screen">
       <div className="top-game-switchers">
+        <button
+          type="button"
+          className="game-switch-pill"
+          style={{
+            borderColor: 'rgba(250, 204, 21, 0.55)',
+            background: 'rgba(234, 179, 8, 0.16)',
+            color: '#fef08a',
+          }}
+          onClick={onSwitchToParty}
+        >
+          <Users size={14} />
+          <span>🎉 파티 룸</span>
+        </button>
         <button
           type="button"
           className="game-switch-pill"

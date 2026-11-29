@@ -31,11 +31,13 @@ import {
   startNextRound,
   toggleShowHandOnEnd,
 } from './engine';
+import { PartyBridge } from '../party/types';
 import { HitStayDifficulty, HitStayState, SeatConfig } from './types';
 import './hitstay.css';
 
 interface HitStayAppProps {
   onBackToSevenWonders: () => void;
+  partyBridge?: PartyBridge<HitStayState>;
 }
 
 function getDefaultWsUrl(): string {
@@ -46,8 +48,13 @@ function getDefaultWsUrl(): string {
   return `${wsProto}//${host}`;
 }
 
-export const HitStayApp: React.FC<HitStayAppProps> = ({ onBackToSevenWonders }) => {
-  const [state, setState] = useState<HitStayState | null>(null);
+export const HitStayApp: React.FC<HitStayAppProps> = ({
+  onBackToSevenWonders,
+  partyBridge,
+}) => {
+  const [state, setState] = useState<HitStayState | null>(
+    partyBridge ? partyBridge.syncedState : null
+  );
   const [showRules, setShowRules] = useState(false);
   const [showDeckPanel, setShowDeckPanel] = useState(false);
   const [raiseInput, setRaiseInput] = useState('1');
@@ -92,33 +99,49 @@ export const HitStayApp: React.FC<HitStayAppProps> = ({ onBackToSevenWonders }) 
     setJoinedCount(1);
   }, []);
 
-  const applyAndSync = useCallback((updater: (prev: HitStayState) => HitStayState) => {
-    setState((prev) => {
-      if (!prev) return prev;
-      const next = updater(prev);
-      if (next.mode === 'online' && wsRef.current?.readyState === WebSocket.OPEN) {
-        wsRef.current.send(JSON.stringify({ type: 'sync_state', state: next }));
-      }
-      return next;
-    });
-  }, []);
+  // Sync with Party Room when embedded in PartyHub
+  useEffect(() => {
+    if (!partyBridge) return;
+    setState(partyBridge.syncedState);
+    setMyOnlineSeat(partyBridge.mySeatIndex);
+  }, [partyBridge?.syncedState, partyBridge?.mySeatIndex]);
 
-  // AI turn loop (in online mode, only Host (seat 0) runs AI turns and syncs!)
+  const applyAndSync = useCallback(
+    (updater: (prev: HitStayState) => HitStayState) => {
+      setState((prev) => {
+        if (!prev) return prev;
+        const next = updater(prev);
+        if (partyBridge) {
+          partyBridge.onSyncState(next);
+        } else if (next.mode === 'online' && wsRef.current?.readyState === WebSocket.OPEN) {
+          wsRef.current.send(JSON.stringify({ type: 'sync_state', state: next }));
+        }
+        return next;
+      });
+    },
+    [partyBridge]
+  );
+
+  // AI turn loop (in online mode, only Host runs AI turns and syncs!)
   const isOnlineWaiting = Boolean(
-    state && state.mode === 'online' && joinedCount < humanNeeded
+    !partyBridge && state && state.mode === 'online' && joinedCount < humanNeeded
   );
   useEffect(() => {
     if (!state || isOnlineWaiting) return;
     if (state.phase === 'round_end' || state.phase === 'game_over') return;
     const cur = state.players[state.currentPlayer];
     if (!cur?.isAI) return;
-    if (state.mode === 'online' && myOnlineSeat !== 0) return;
+    if (partyBridge) {
+      if (!partyBridge.isHost) return;
+    } else if (state.mode === 'online' && myOnlineSeat !== 0) {
+      return;
+    }
 
     const timer = window.setTimeout(() => {
       applyAndSync((prev) => performHitStayAITurn(prev));
     }, 1300);
     return () => window.clearTimeout(timer);
-  }, [state, isOnlineWaiting, myOnlineSeat, applyAndSync]);
+  }, [state, isOnlineWaiting, myOnlineSeat, applyAndSync, partyBridge]);
 
   const activeSeats = seats.slice(0, seatCount);
   const effectiveHostIdx = Math.min(hostSeatIdx, seatCount - 1);
@@ -483,8 +506,9 @@ export const HitStayApp: React.FC<HitStayAppProps> = ({ onBackToSevenWonders }) 
   }
 
   // ======================== GAME TABLE VIEW ========================
-  const viewerIdx =
-    state.mode === 'online'
+  const viewerIdx = partyBridge
+    ? (partyBridge.mySeatIndex ?? -1)
+    : state.mode === 'online'
       ? (myOnlineSeat ?? 0)
       : state.mode === 'ai'
         ? 0
@@ -494,11 +518,13 @@ export const HitStayApp: React.FC<HitStayAppProps> = ({ onBackToSevenWonders }) 
     !isOnlineWaiting &&
     state.phase !== 'game_over' &&
     state.phase !== 'round_end' &&
-    (state.mode === 'local'
-      ? !state.players[state.currentPlayer]?.isAI
-      : state.mode === 'ai'
-        ? state.currentPlayer === 0
-        : state.currentPlayer === myOnlineSeat);
+    (partyBridge
+      ? partyBridge.mySeatIndex !== null && state.currentPlayer === partyBridge.mySeatIndex
+      : state.mode === 'local'
+        ? !state.players[state.currentPlayer]?.isAI
+        : state.mode === 'ai'
+          ? state.currentPlayer === 0
+          : state.currentPlayer === myOnlineSeat);
 
   const curPlayer = state.players[state.currentPlayer];
   const toCall = curPlayer ? Math.max(0, state.currentHighBet - curPlayer.roundBet) : 0;

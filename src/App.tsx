@@ -25,6 +25,8 @@ import {
 import { PlayerPanel } from './components/PlayerPanel';
 import { PyramidBoard } from './components/PyramidBoard';
 import { HitStayApp } from './hitstay/HitStayApp';
+import { PartyHub } from './party/PartyHub';
+import { PartyBridge } from './party/types';
 import { WallGoApp } from './wallgo/WallGoApp';
 import { performAITurn } from './engine/ai';
 import {
@@ -41,18 +43,22 @@ import {
 } from './engine/game';
 import { AIDifficulty, GameState } from './engine/types';
 
-export function App() {
+export function App({ partyBridge }: { partyBridge?: PartyBridge<GameState> } = {}) {
   const initialGame = (() => {
+    if (partyBridge) return 'seven' as const;
     if (typeof window === 'undefined') return 'seven' as const;
     const params = new URLSearchParams(window.location.search);
+    if (params.get('party')) return 'party' as const;
     if (params.get('wg')) return 'wallgo' as const;
     if (params.get('hs')) return 'hitstay' as const;
     return 'seven' as const;
   })();
-  const [activeGame, setActiveGame] = useState<'seven' | 'wallgo' | 'hitstay'>(
+  const [activeGame, setActiveGame] = useState<'seven' | 'wallgo' | 'hitstay' | 'party'>(
     initialGame
   );
-  const [state, setState] = useState<GameState | null>(null);
+  const [state, setState] = useState<GameState | null>(
+    partyBridge ? partyBridge.syncedState : null
+  );
   const [selectedSlot, setSelectedSlot] = useState<number | null>(null);
   const [showRules, setShowRules] = useState(false);
   const [showLogs, setShowLogs] = useState(false);
@@ -74,18 +80,29 @@ export function App() {
     setOpponentJoined(false);
   }, []);
 
+  // Sync with Party Room when embedded in PartyHub
+  useEffect(() => {
+    if (!partyBridge) return;
+    setState(partyBridge.syncedState);
+    const seat = partyBridge.mySeatIndex;
+    setMyOnlineIdx(seat === 0 || seat === 1 ? seat : null);
+    setOpponentJoined(true);
+  }, [partyBridge?.syncedState, partyBridge?.mySeatIndex]);
+
   const applyAndSync = useCallback(
     (updater: (prev: GameState) => GameState) => {
       setState((prev) => {
         if (!prev) return prev;
         const next = updater(prev);
-        if (next.mode === 'online' && wsRef.current?.readyState === WebSocket.OPEN) {
+        if (partyBridge) {
+          partyBridge.onSyncState(next);
+        } else if (next.mode === 'online' && wsRef.current?.readyState === WebSocket.OPEN) {
           wsRef.current.send(JSON.stringify({ type: 'sync_state', state: next }));
         }
         return next;
       });
     },
-    []
+    [partyBridge]
   );
 
   // AI Turn Loop
@@ -104,7 +121,7 @@ export function App() {
 
   // Per-player Elapsed Time Counter (1s tick)
   const isOnlineWaiting =
-    state?.mode === 'online' && myOnlineIdx === 0 && !opponentJoined;
+    !partyBridge && state?.mode === 'online' && myOnlineIdx === 0 && !opponentJoined;
   const activePhase = state?.phase;
   useEffect(() => {
     if (!activePhase || activePhase === 'game_over' || isOnlineWaiting) return;
@@ -231,11 +248,20 @@ export function App() {
     });
   };
 
-  if (activeGame === 'wallgo') {
+  if (!partyBridge && activeGame === 'party') {
+    return (
+      <PartyHub
+        onExitParty={() => setActiveGame('seven')}
+        renderSevenWonders={(bridge) => <App partyBridge={bridge} />}
+      />
+    );
+  }
+
+  if (!partyBridge && activeGame === 'wallgo') {
     return <WallGoApp onBackToSevenWonders={() => setActiveGame('seven')} />;
   }
 
-  if (activeGame === 'hitstay') {
+  if (!partyBridge && activeGame === 'hitstay') {
     return <HitStayApp onBackToSevenWonders={() => setActiveGame('seven')} />;
   }
 
@@ -250,6 +276,7 @@ export function App() {
           onOpenRules={() => setShowRules(true)}
           onSwitchToWallGo={() => setActiveGame('wallgo')}
           onSwitchToHitStay={() => setActiveGame('hitstay')}
+          onSwitchToParty={() => setActiveGame('party')}
           onlineStatus={onlineStatus}
         />
         {showRules && <RulesModal onClose={() => setShowRules(false)} />}
@@ -257,8 +284,9 @@ export function App() {
     );
   }
 
-  const canInteract =
-    state.mode === 'local'
+  const canInteract = partyBridge
+    ? partyBridge.mySeatIndex !== null && state.currentPlayer === partyBridge.mySeatIndex
+    : state.mode === 'local'
       ? true
       : state.mode === 'ai'
         ? !state.players[state.currentPlayer].isAI

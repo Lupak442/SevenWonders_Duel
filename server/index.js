@@ -57,9 +57,17 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server });
 
 /**
- * rooms: Map<roomCode, { players: [WebSocket | null, WebSocket | null], state: any }>
+ * rooms: Map<roomCode, { players: (WebSocket | null)[], maxPlayers: number, state: any }>
+ * partyRooms: Map<roomCode, {
+ *   members: { id: string, name: string, ws: WebSocket | null, isHost: boolean }[],
+ *   activeGame: 'hub' | 'seven' | 'wallgo' | 'hitstay',
+ *   participants: string[],
+ *   gameState: any,
+ *   cleanupTimer: any
+ * }>
  */
 const rooms = new Map();
+const partyRooms = new Map();
 
 function makeRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -67,7 +75,26 @@ function makeRoomCode() {
   for (let i = 0; i < 4; i++) {
     code += chars[Math.floor(Math.random() * chars.length)];
   }
-  return rooms.has(code) ? makeRoomCode() : code;
+  return rooms.has(code) || partyRooms.has(code) ? makeRoomCode() : code;
+}
+
+function broadcastParty(room, code) {
+  const payload = {
+    type: 'party_update',
+    code,
+    activeGame: room.activeGame,
+    participants: room.participants,
+    gameState: room.gameState,
+    members: room.members.map((m) => ({
+      id: m.id,
+      name: m.name,
+      isHost: m.isHost,
+      online: Boolean(m.ws && m.ws.readyState === WebSocket.OPEN),
+    })),
+  };
+  for (const m of room.members) {
+    send(m.ws, payload);
+  }
 }
 
 function send(ws, msg) {
@@ -79,6 +106,8 @@ function send(ws, msg) {
 wss.on('connection', (ws) => {
   let currentRoom = null;
   let playerIndex = -1;
+  let currentPartyCode = null;
+  let partyMemberId = null;
 
   ws.on('message', (raw) => {
     let data;
@@ -166,10 +195,97 @@ wss.on('connection', (ws) => {
           send(p, { type: 'state_update', state: data.state });
         }
       });
+    } else if (data.type === 'party_create') {
+      const code = makeRoomCode();
+      const mid = `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const room = {
+        members: [{ id: mid, name: (data.playerName || '방장').trim(), ws, isHost: true }],
+        activeGame: 'hub',
+        participants: [],
+        gameState: null,
+        cleanupTimer: null,
+      };
+      partyRooms.set(code, room);
+      currentPartyCode = code;
+      partyMemberId = mid;
+      send(ws, { type: 'party_joined', code, memberId: mid });
+      broadcastParty(room, code);
+    } else if (data.type === 'party_join') {
+      const code = String(data.code || '').trim().toUpperCase();
+      const room = partyRooms.get(code);
+      if (!room) {
+        send(ws, { type: 'error', message: '파티 방을 찾을 수 없습니다.' });
+        return;
+      }
+      if (room.cleanupTimer) {
+        clearTimeout(room.cleanupTimer);
+        room.cleanupTimer = null;
+      }
+      const incomingName = (data.playerName || '게스트').trim();
+      // Reconnect if disconnected member with same name exists
+      let member = room.members.find((m) => !m.ws && m.name === incomingName);
+      if (member) {
+        member.ws = ws;
+      } else {
+        if (room.members.length >= 6) {
+          send(ws, { type: 'error', message: '파티 인원이 가득 찼습니다 (최대 6명).' });
+          return;
+        }
+        member = {
+          id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          name: incomingName,
+          ws,
+          isHost: false,
+        };
+        room.members.push(member);
+      }
+      currentPartyCode = code;
+      partyMemberId = member.id;
+      send(ws, { type: 'party_joined', code, memberId: member.id });
+      broadcastParty(room, code);
+    } else if (data.type === 'party_start_game') {
+      const room = currentPartyCode ? partyRooms.get(currentPartyCode) : null;
+      if (!room) return;
+      room.activeGame = data.game;
+      room.participants = data.participants || [];
+      room.gameState = data.state;
+      broadcastParty(room, currentPartyCode);
+    } else if (data.type === 'party_sync_state') {
+      const room = currentPartyCode ? partyRooms.get(currentPartyCode) : null;
+      if (!room) return;
+      room.gameState = data.state;
+      for (const m of room.members) {
+        if (m.ws && m.id !== partyMemberId) {
+          send(m.ws, { type: 'party_state_update', state: data.state });
+        }
+      }
+    } else if (data.type === 'party_return_hub') {
+      const room = currentPartyCode ? partyRooms.get(currentPartyCode) : null;
+      if (!room) return;
+      room.activeGame = 'hub';
+      room.gameState = null;
+      broadcastParty(room, currentPartyCode);
     }
   });
 
   ws.on('close', () => {
+    if (currentPartyCode) {
+      const proom = partyRooms.get(currentPartyCode);
+      if (proom) {
+        const mem = proom.members.find((m) => m.id === partyMemberId);
+        if (mem && mem.ws === ws) mem.ws = null;
+        broadcastParty(proom, currentPartyCode);
+        if (proom.members.every((m) => !m.ws)) {
+          const delCode = currentPartyCode;
+          proom.cleanupTimer = setTimeout(() => {
+            const latest = partyRooms.get(delCode);
+            if (latest && latest.members.every((m) => !m.ws)) {
+              partyRooms.delete(delCode);
+            }
+          }, 5 * 60 * 1000);
+        }
+      }
+    }
     if (!currentRoom) return;
     const room = rooms.get(currentRoom);
     if (!room) return;
