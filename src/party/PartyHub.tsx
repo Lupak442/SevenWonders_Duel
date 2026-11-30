@@ -25,6 +25,9 @@ import { GradationState } from '../gradation/types';
 import { createInitialHitStayState } from '../hitstay/engine';
 import { HitStayApp } from '../hitstay/HitStayApp';
 import { HitStayState, SeatConfig } from '../hitstay/types';
+import { createInitialMemoryPokerState } from '../memorypoker/engine';
+import { MemoryPokerApp } from '../memorypoker/MemoryPokerApp';
+import { MemoryPokerState } from '../memorypoker/types';
 import { createInitialWallGoState } from '../wallgo/engine';
 import { WallGoApp } from '../wallgo/WallGoApp';
 import { WallGoState } from '../wallgo/types';
@@ -72,7 +75,7 @@ export const PartyHub: React.FC<PartyHubProps> = ({
 
   // Host game picker state
   const [selectedGame, setSelectedGame] = useState<
-    'seven' | 'wallgo' | 'hitstay' | 'gradation' | 'worldflags'
+    'seven' | 'wallgo' | 'hitstay' | 'gradation' | 'worldflags' | 'memorypoker'
   >('hitstay');
   const [wallGoMode, setWallGoMode] = useState<2 | 3>(2);
   const [fillBots, setFillBots] = useState(true);
@@ -167,14 +170,17 @@ export const PartyHub: React.FC<PartyHubProps> = ({
   }, [room, myMemberId]);
 
   const maxPlayers =
-    selectedGame === 'seven' || selectedGame === 'gradation'
+    selectedGame === 'seven' || selectedGame === 'gradation' || selectedGame === 'memorypoker'
       ? 2
       : selectedGame === 'wallgo'
         ? wallGoMode
         : selectedGame === 'worldflags'
           ? 6
           : 4;
-  const minPlayers = selectedGame === 'seven' || selectedGame === 'gradation' ? 2 : 2;
+  const minPlayers =
+    selectedGame === 'seven' || selectedGame === 'gradation' || selectedGame === 'memorypoker'
+      ? 2
+      : 2;
 
   // Keep selectedIds valid when members or maxPlayers change
   useEffect(() => {
@@ -222,7 +228,12 @@ export const PartyHub: React.FC<PartyHubProps> = ({
       .map((id) => room.members.find((m) => m.id === id))
       .filter((m): m is NonNullable<typeof m> => Boolean(m));
 
-    if ((selectedGame === 'seven' || selectedGame === 'gradation') && chosenMembers.length < 2) {
+    if (
+      (selectedGame === 'seven' ||
+        selectedGame === 'gradation' ||
+        selectedGame === 'memorypoker') &&
+      chosenMembers.length < 2
+    ) {
       setErrorMsg('이 게임은 2명의 출전자가 필요합니다.');
       return;
     }
@@ -258,6 +269,13 @@ export const PartyHub: React.FC<PartyHubProps> = ({
       initialState = createInitialWorldFlagsState({
         mode: 'online',
         playerNames: chosenMembers.map((m) => m.name),
+      });
+    } else if (selectedGame === 'memorypoker') {
+      initialState = createInitialMemoryPokerState({
+        mode: 'online',
+        difficulty: 'normal',
+        p0Name: chosenMembers[0].name,
+        p1Name: chosenMembers[1].name,
       });
     } else if (selectedGame === 'wallgo') {
       const targetCount = wallGoMode;
@@ -410,6 +428,19 @@ export const PartyHub: React.FC<PartyHubProps> = ({
               mySeatIndex,
               isHost,
               syncedState: room.gameState as WorldFlagsState,
+              onSyncState: handleSyncState,
+              onReturnToHub: handleReturnToHub,
+            }}
+          />
+        )}
+
+        {room.activeGame === 'memorypoker' && (
+          <MemoryPokerApp
+            onBackToSevenWonders={handleReturnToHub}
+            partyBridge={{
+              mySeatIndex,
+              isHost,
+              syncedState: room.gameState as MemoryPokerState,
               onSyncState: handleSyncState,
               onReturnToHub: handleReturnToHub,
             }}
@@ -672,6 +703,17 @@ export const PartyHub: React.FC<PartyHubProps> = ({
                     </div>
                     <div className="party-game-card-meta">최대 6인 동시 출전 · 195개국 암기</div>
                   </button>
+
+                  <button
+                    type="button"
+                    className={`party-game-card ${selectedGame === 'memorypoker' ? 'active' : ''}`}
+                    onClick={() => setSelectedGame('memorypoker')}
+                  >
+                    <div className="party-game-card-title">
+                      <Gamepad2 size={17} color="#34d399" /> 기억 포커
+                    </div>
+                    <div className="party-game-card-meta">2인 5판 3선승 · 나머지 관전</div>
+                  </button>
                 </div>
 
                 {(selectedGame === 'wallgo' || selectedGame === 'hitstay') && (
@@ -736,7 +778,9 @@ export const PartyHub: React.FC<PartyHubProps> = ({
                   style={{ width: '100%', padding: '14px', fontSize: '1.02rem' }}
                   onClick={handleStartSelectedGame}
                   disabled={
-                    selectedGame === 'seven' || selectedGame === 'gradation'
+                    selectedGame === 'seven' ||
+                    selectedGame === 'gradation' ||
+                    selectedGame === 'memorypoker'
                       ? selectedIds.length < minPlayers
                       : selectedIds.length < 1
                   }
@@ -746,11 +790,13 @@ export const PartyHub: React.FC<PartyHubProps> = ({
                     ? `세븐 원더스 듀얼 시작 (${selectedIds.length}명 출전)`
                     : selectedGame === 'gradation'
                       ? `그라데이션 시작 (${selectedIds.length}명 출전)`
-                      : selectedGame === 'worldflags'
-                        ? `만국기 시작 (${selectedIds.length}명 전원 출전)`
-                        : selectedGame === 'wallgo'
-                          ? `벽바둑 2 (${wallGoMode}인전) 시작 (${selectedIds.length}명 출전)`
-                          : `힛 & 스테이 시작 (${selectedIds.length}명 출전)`}
+                      : selectedGame === 'memorypoker'
+                        ? `기억 포커 시작 (${selectedIds.length}명 출전)`
+                        : selectedGame === 'worldflags'
+                          ? `만국기 시작 (${selectedIds.length}명 전원 출전)`
+                          : selectedGame === 'wallgo'
+                            ? `벽바둑 2 (${wallGoMode}인전) 시작 (${selectedIds.length}명 출전)`
+                            : `힛 & 스테이 시작 (${selectedIds.length}명 출전)`}
                 </button>
               </>
             ) : (

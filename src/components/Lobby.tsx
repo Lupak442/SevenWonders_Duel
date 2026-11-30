@@ -21,6 +21,7 @@ interface LobbyProps {
   onSwitchToHitStay: () => void;
   onSwitchToGradation: () => void;
   onSwitchToWorldFlags: () => void;
+  onSwitchToMemoryPoker: () => void;
   onSwitchToParty: () => void;
   onlineStatus: string | null;
 }
@@ -47,6 +48,7 @@ export const Lobby: React.FC<LobbyProps> = ({
   onSwitchToHitStay,
   onSwitchToGradation,
   onSwitchToWorldFlags,
+  onSwitchToMemoryPoker,
   onSwitchToParty,
   onlineStatus,
 }) => {
@@ -111,6 +113,14 @@ export const Lobby: React.FC<LobbyProps> = ({
         >
           <Flag size={14} />
           <span>만국기</span>
+        </button>
+        <button
+          type="button"
+          className="game-switch-pill"
+          onClick={onSwitchToMemoryPoker}
+        >
+          <Swords size={14} />
+          <span>기억 포커</span>
         </button>
       </div>
       <div className="lobby-ambient-glow" aria-hidden="true" />

@@ -1,4 +1,11 @@
-export type PartyGameId = 'hub' | 'seven' | 'wallgo' | 'hitstay' | 'gradation' | 'worldflags';
+export type PartyGameId =
+  | 'hub'
+  | 'seven'
+  | 'wallgo'
+  | 'hitstay'
+  | 'gradation'
+  | 'worldflags'
+  | 'memorypoker';
 
 export interface PartyMember {
   id: string;

@@ -26,6 +26,7 @@ import { PlayerPanel } from './components/PlayerPanel';
 import { PyramidBoard } from './components/PyramidBoard';
 import { GradationApp } from './gradation/GradationApp';
 import { HitStayApp } from './hitstay/HitStayApp';
+import { MemoryPokerApp } from './memorypoker/MemoryPokerApp';
 import { PartyHub } from './party/PartyHub';
 import { PartyBridge } from './party/types';
 import { WallGoApp } from './wallgo/WallGoApp';
@@ -55,10 +56,11 @@ export function App({ partyBridge }: { partyBridge?: PartyBridge<GameState> } = 
     if (params.get('hs')) return 'hitstay' as const;
     if (params.get('gd')) return 'gradation' as const;
     if (params.get('wf')) return 'worldflags' as const;
+    if (params.get('mp')) return 'memorypoker' as const;
     return 'seven' as const;
   })();
   const [activeGame, setActiveGame] = useState<
-    'seven' | 'wallgo' | 'hitstay' | 'gradation' | 'worldflags' | 'party'
+    'seven' | 'wallgo' | 'hitstay' | 'gradation' | 'worldflags' | 'memorypoker' | 'party'
   >(initialGame);
   const [state, setState] = useState<GameState | null>(
     partyBridge ? partyBridge.syncedState : null
@@ -277,6 +279,10 @@ export function App({ partyBridge }: { partyBridge?: PartyBridge<GameState> } = 
     return <WorldFlagsApp onBackToSevenWonders={() => setActiveGame('seven')} />;
   }
 
+  if (!partyBridge && activeGame === 'memorypoker') {
+    return <MemoryPokerApp onBackToSevenWonders={() => setActiveGame('seven')} />;
+  }
+
   if (!state) {
     return (
       <>
@@ -290,6 +296,7 @@ export function App({ partyBridge }: { partyBridge?: PartyBridge<GameState> } = 
           onSwitchToHitStay={() => setActiveGame('hitstay')}
           onSwitchToGradation={() => setActiveGame('gradation')}
           onSwitchToWorldFlags={() => setActiveGame('worldflags')}
+          onSwitchToMemoryPoker={() => setActiveGame('memorypoker')}
           onSwitchToParty={() => setActiveGame('party')}
           onlineStatus={onlineStatus}
         />
