@@ -14,6 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import { PartyBridge } from '../party/types';
+import { getSavedPlayerName, savePlayerName } from '../utils/playerName';
 import { performGradationAITurn } from './ai';
 import {
   advanceAfterReveal,
@@ -66,7 +67,7 @@ export const GradationApp: React.FC<GradationAppProps> = ({
     initialRoomParam ? 'online' : 'ai'
   );
   const [difficulty, setDifficulty] = useState<GradationDifficulty>('normal');
-  const [p0Name, setP0Name] = useState('플레이어 1');
+  const [p0Name, setP0Name] = useState(() => getSavedPlayerName('플레이어 1'));
   const [p1Name, setP1Name] = useState('플레이어 2');
   const [serverUrl] = useState(getDefaultWsUrl);
   const [roomCodeInput, setRoomCodeInput] = useState(initialRoomParam);
@@ -358,7 +359,10 @@ export const GradationApp: React.FC<GradationAppProps> = ({
               <input
                 className="gd-input"
                 value={p0Name}
-                onChange={(e) => setP0Name(e.target.value)}
+                onChange={(e) => {
+                  setP0Name(e.target.value);
+                  savePlayerName(e.target.value);
+                }}
                 maxLength={14}
               />
             </div>

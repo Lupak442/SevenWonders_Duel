@@ -6,6 +6,7 @@ import {
   Crown,
   Dices,
   Eye,
+  Flag,
   Gamepad2,
   Grid3X3,
   Landmark,
@@ -27,6 +28,10 @@ import { HitStayState, SeatConfig } from '../hitstay/types';
 import { createInitialWallGoState } from '../wallgo/engine';
 import { WallGoApp } from '../wallgo/WallGoApp';
 import { WallGoState } from '../wallgo/types';
+import { getSavedPlayerName, savePlayerName } from '../utils/playerName';
+import { createInitialWorldFlagsState } from '../worldflags/engine';
+import { WorldFlagsApp } from '../worldflags/WorldFlagsApp';
+import { WorldFlagsState } from '../worldflags/types';
 import { PartyBridge, PartyGameId, PartyRoomState } from './types';
 import './party.css';
 
@@ -54,7 +59,7 @@ export const PartyHub: React.FC<PartyHubProps> = ({
           .trim()
       : '';
 
-  const [playerName, setPlayerName] = useState('플레이어');
+  const [playerName, setPlayerName] = useState(() => getSavedPlayerName('플레이어'));
   const [joinCode, setJoinCode] = useState(initialPartyParam);
   const [serverUrl] = useState(getDefaultWsUrl);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -66,7 +71,9 @@ export const PartyHub: React.FC<PartyHubProps> = ({
   const [copied, setCopied] = useState<'code' | 'link' | null>(null);
 
   // Host game picker state
-  const [selectedGame, setSelectedGame] = useState<'seven' | 'wallgo' | 'hitstay' | 'gradation'>('hitstay');
+  const [selectedGame, setSelectedGame] = useState<
+    'seven' | 'wallgo' | 'hitstay' | 'gradation' | 'worldflags'
+  >('hitstay');
   const [wallGoMode, setWallGoMode] = useState<2 | 3>(2);
   const [fillBots, setFillBots] = useState(true);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -139,6 +146,7 @@ export const PartyHub: React.FC<PartyHubProps> = ({
 
   const handleCreateParty = () => {
     const clean = playerName.trim() || '방장';
+    savePlayerName(clean);
     connectAndSend({ type: 'party_create', playerName: clean });
   };
 
@@ -149,6 +157,7 @@ export const PartyHub: React.FC<PartyHubProps> = ({
       return;
     }
     const clean = playerName.trim() || '게스트';
+    savePlayerName(clean);
     connectAndSend({ type: 'party_join', code, playerName: clean });
   };
 
@@ -162,7 +171,9 @@ export const PartyHub: React.FC<PartyHubProps> = ({
       ? 2
       : selectedGame === 'wallgo'
         ? wallGoMode
-        : 4;
+        : selectedGame === 'worldflags'
+          ? 6
+          : 4;
   const minPlayers = selectedGame === 'seven' || selectedGame === 'gradation' ? 2 : 2;
 
   // Keep selectedIds valid when members or maxPlayers change
@@ -242,6 +253,11 @@ export const PartyHub: React.FC<PartyHubProps> = ({
         p0Name: chosenMembers[0].name,
         p1Name: chosenMembers[1].name,
         firstLead: 'random',
+      });
+    } else if (selectedGame === 'worldflags') {
+      initialState = createInitialWorldFlagsState({
+        mode: 'online',
+        playerNames: chosenMembers.map((m) => m.name),
       });
     } else if (selectedGame === 'wallgo') {
       const targetCount = wallGoMode;
@@ -381,6 +397,19 @@ export const PartyHub: React.FC<PartyHubProps> = ({
               mySeatIndex,
               isHost,
               syncedState: room.gameState as GradationState,
+              onSyncState: handleSyncState,
+              onReturnToHub: handleReturnToHub,
+            }}
+          />
+        )}
+
+        {room.activeGame === 'worldflags' && (
+          <WorldFlagsApp
+            onBackToSevenWonders={handleReturnToHub}
+            partyBridge={{
+              mySeatIndex,
+              isHost,
+              syncedState: room.gameState as WorldFlagsState,
               onSyncState: handleSyncState,
               onReturnToHub: handleReturnToHub,
             }}
@@ -632,6 +661,17 @@ export const PartyHub: React.FC<PartyHubProps> = ({
                     </div>
                     <div className="party-game-card-meta">2인 숫자·색깔 추리 · 나머지 관전</div>
                   </button>
+
+                  <button
+                    type="button"
+                    className={`party-game-card ${selectedGame === 'worldflags' ? 'active' : ''}`}
+                    onClick={() => setSelectedGame('worldflags')}
+                  >
+                    <div className="party-game-card-title">
+                      <Flag size={17} color="#38bdf8" /> 만국기
+                    </div>
+                    <div className="party-game-card-meta">최대 6인 동시 출전 · 195개국 암기</div>
+                  </button>
                 </div>
 
                 {(selectedGame === 'wallgo' || selectedGame === 'hitstay') && (
@@ -706,9 +746,11 @@ export const PartyHub: React.FC<PartyHubProps> = ({
                     ? `세븐 원더스 듀얼 시작 (${selectedIds.length}명 출전)`
                     : selectedGame === 'gradation'
                       ? `그라데이션 시작 (${selectedIds.length}명 출전)`
-                      : selectedGame === 'wallgo'
-                        ? `벽바둑 2 (${wallGoMode}인전) 시작 (${selectedIds.length}명 출전)`
-                        : `힛 & 스테이 시작 (${selectedIds.length}명 출전)`}
+                      : selectedGame === 'worldflags'
+                        ? `만국기 시작 (${selectedIds.length}명 전원 출전)`
+                        : selectedGame === 'wallgo'
+                          ? `벽바둑 2 (${wallGoMode}인전) 시작 (${selectedIds.length}명 출전)`
+                          : `힛 & 스테이 시작 (${selectedIds.length}명 출전)`}
                 </button>
               </>
             ) : (

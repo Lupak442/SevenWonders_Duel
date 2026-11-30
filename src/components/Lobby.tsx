@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { BookOpen, Bot, Dices, Globe, Grid3X3, Landmark, Plus, Shield, Sparkles, Swords, Users } from 'lucide-react';
+import { BookOpen, Bot, Dices, Flag, Globe, Grid3X3, Landmark, Plus, Shield, Sparkles, Swords, Users } from 'lucide-react';
 import { AIDifficulty } from '../engine/types';
+import { getSavedPlayerName, savePlayerName } from '../utils/playerName';
 
 interface LobbyProps {
   onStartAI: (
@@ -19,6 +20,7 @@ interface LobbyProps {
   onSwitchToWallGo: () => void;
   onSwitchToHitStay: () => void;
   onSwitchToGradation: () => void;
+  onSwitchToWorldFlags: () => void;
   onSwitchToParty: () => void;
   onlineStatus: string | null;
 }
@@ -44,12 +46,13 @@ export const Lobby: React.FC<LobbyProps> = ({
   onSwitchToWallGo,
   onSwitchToHitStay,
   onSwitchToGradation,
+  onSwitchToWorldFlags,
   onSwitchToParty,
   onlineStatus,
 }) => {
   const [difficulty, setDifficulty] = useState<AIDifficulty>('normal');
   const [firstPlayer, setFirstPlayer] = useState<0 | 1 | 'random'>('random');
-  const [playerName, setPlayerName] = useState('플레이어 1');
+  const [playerName, setPlayerName] = useState(() => getSavedPlayerName('플레이어 1'));
   const [p2Name, setP2Name] = useState('플레이어 2');
   const [serverUrl, setServerUrl] = useState(getDefaultServerUrl);
   const initialRoomParam =
@@ -100,6 +103,14 @@ export const Lobby: React.FC<LobbyProps> = ({
         >
           <Sparkles size={14} />
           <span>그라데이션</span>
+        </button>
+        <button
+          type="button"
+          className="game-switch-pill"
+          onClick={onSwitchToWorldFlags}
+        >
+          <Flag size={14} />
+          <span>만국기</span>
         </button>
       </div>
       <div className="lobby-ambient-glow" aria-hidden="true" />
@@ -160,7 +171,10 @@ export const Lobby: React.FC<LobbyProps> = ({
               <input
                 className="text-input"
                 value={playerName}
-                onChange={(e) => setPlayerName(e.target.value)}
+                onChange={(e) => {
+                  setPlayerName(e.target.value);
+                  savePlayerName(e.target.value);
+                }}
                 maxLength={14}
                 placeholder="닉네임을 입력하세요"
               />
@@ -245,7 +259,10 @@ export const Lobby: React.FC<LobbyProps> = ({
               <input
                 className="text-input"
                 value={playerName}
-                onChange={(e) => setPlayerName(e.target.value)}
+                onChange={(e) => {
+                  setPlayerName(e.target.value);
+                  savePlayerName(e.target.value);
+                }}
                 maxLength={14}
               />
             </label>
@@ -282,7 +299,10 @@ export const Lobby: React.FC<LobbyProps> = ({
               <input
                 className="text-input"
                 value={playerName}
-                onChange={(e) => setPlayerName(e.target.value)}
+                onChange={(e) => {
+                  setPlayerName(e.target.value);
+                  savePlayerName(e.target.value);
+                }}
                 maxLength={14}
               />
             </label>

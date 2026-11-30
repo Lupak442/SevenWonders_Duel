@@ -32,6 +32,7 @@ import {
   toggleShowHandOnEnd,
 } from './engine';
 import { PartyBridge } from '../party/types';
+import { getSavedPlayerName, savePlayerName } from '../utils/playerName';
 import { HitStayDifficulty, HitStayState, SeatConfig } from './types';
 import './hitstay.css';
 
@@ -70,8 +71,8 @@ export const HitStayApp: React.FC<HitStayAppProps> = ({
   const [seatCount, setSeatCount] = useState<2 | 3 | 4>(4);
   const [difficulty, setDifficulty] = useState<HitStayDifficulty>('normal');
   const [hostSeatIdx, setHostSeatIdx] = useState(0);
-  const [seats, setSeats] = useState<SeatConfig[]>([
-    { name: '플레이어 1', isAI: false },
+  const [seats, setSeats] = useState<SeatConfig[]>(() => [
+    { name: getSavedPlayerName('플레이어 1'), isAI: false },
     { name: '포커 봇 1', isAI: true },
     { name: '포커 봇 2', isAI: true },
     { name: '포커 봇 3', isAI: true },
@@ -168,6 +169,7 @@ export const HitStayApp: React.FC<HitStayAppProps> = ({
   };
 
   const updateSeatName = (idx: number, name: string) => {
+    if (idx === effectiveHostIdx) savePlayerName(name);
     setSeats((prev) => prev.map((s, i) => (i === idx ? { ...s, name } : s)));
   };
 

@@ -29,6 +29,7 @@ import { HitStayApp } from './hitstay/HitStayApp';
 import { PartyHub } from './party/PartyHub';
 import { PartyBridge } from './party/types';
 import { WallGoApp } from './wallgo/WallGoApp';
+import { WorldFlagsApp } from './worldflags/WorldFlagsApp';
 import { performAITurn } from './engine/ai';
 import {
   buildCardFromDiscard,
@@ -53,11 +54,12 @@ export function App({ partyBridge }: { partyBridge?: PartyBridge<GameState> } = 
     if (params.get('wg')) return 'wallgo' as const;
     if (params.get('hs')) return 'hitstay' as const;
     if (params.get('gd')) return 'gradation' as const;
+    if (params.get('wf')) return 'worldflags' as const;
     return 'seven' as const;
   })();
-  const [activeGame, setActiveGame] = useState<'seven' | 'wallgo' | 'hitstay' | 'gradation' | 'party'>(
-    initialGame
-  );
+  const [activeGame, setActiveGame] = useState<
+    'seven' | 'wallgo' | 'hitstay' | 'gradation' | 'worldflags' | 'party'
+  >(initialGame);
   const [state, setState] = useState<GameState | null>(
     partyBridge ? partyBridge.syncedState : null
   );
@@ -271,6 +273,10 @@ export function App({ partyBridge }: { partyBridge?: PartyBridge<GameState> } = 
     return <GradationApp onBackToSevenWonders={() => setActiveGame('seven')} />;
   }
 
+  if (!partyBridge && activeGame === 'worldflags') {
+    return <WorldFlagsApp onBackToSevenWonders={() => setActiveGame('seven')} />;
+  }
+
   if (!state) {
     return (
       <>
@@ -283,6 +289,7 @@ export function App({ partyBridge }: { partyBridge?: PartyBridge<GameState> } = 
           onSwitchToWallGo={() => setActiveGame('wallgo')}
           onSwitchToHitStay={() => setActiveGame('hitstay')}
           onSwitchToGradation={() => setActiveGame('gradation')}
+          onSwitchToWorldFlags={() => setActiveGame('worldflags')}
           onSwitchToParty={() => setActiveGame('party')}
           onlineStatus={onlineStatus}
         />

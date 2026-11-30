@@ -1,0 +1,318 @@
+.wf-screen {
+  min-height: 100vh;
+  background: radial-gradient(circle at 20% 0%, rgba(56, 189, 248, 0.16), transparent 50%),
+    radial-gradient(circle at 80% 10%, rgba(250, 204, 21, 0.14), transparent 45%),
+    #0a0f1c;
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 12px 48px;
+}
+
+.wf-topbar {
+  width: 100%;
+  max-width: 920px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.wf-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(15, 23, 42, 0.85);
+  color: #e2e8f0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wf-pill-btn:hover {
+  border-color: #38bdf8;
+  color: #bae6fd;
+}
+
+.wf-card {
+  width: 100%;
+  max-width: 920px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.55);
+}
+
+.wf-hero {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.wf-hero h1 {
+  margin: 8px 0 6px;
+  font-size: clamp(1.55rem, 4vw, 2.2rem);
+  font-weight: 900;
+  background: linear-gradient(90deg, #38bdf8, #fde047, #f472b6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.wf-hero p {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.wf-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(30, 41, 59, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  margin-bottom: 16px;
+}
+
+.wf-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1.1rem;
+  font-weight: 900;
+  color: #fde047;
+}
+
+.wf-timer.urgent {
+  color: #f87171;
+}
+
+/* Phase 1: Memorize Stage */
+.wf-memorize-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 26px 14px;
+  background: rgba(9, 13, 24, 0.8);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 18px;
+  text-align: center;
+}
+
+.wf-big-flag-wrap {
+  width: min(340px, 82vw);
+  aspect-ratio: 3 / 2;
+  background: #0f172a;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 3px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 16px 0;
+}
+
+.wf-big-flag-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.wf-progress-bar {
+  width: min(380px, 88vw);
+  height: 8px;
+  background: rgba(51, 65, 85, 0.8);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.wf-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #facc15);
+  transition: width 0.1s linear;
+}
+
+/* Phase 2 & 3: 5x5 Flag Grid */
+.wf-grid-25 {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin: 14px 0;
+}
+
+@media (max-width: 600px) {
+  .wf-grid-25 {
+    gap: 6px;
+  }
+}
+
+.wf-flag-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px;
+  border-radius: 10px;
+  border: 2px solid rgba(148, 163, 184, 0.25);
+  background: rgba(30, 41, 59, 0.7);
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.wf-flag-tile:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: #38bdf8;
+}
+
+.wf-flag-tile.is-picked {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45);
+  background: rgba(14, 165, 233, 0.18);
+}
+
+.wf-flag-tile.is-correct {
+  border-color: #22c55e;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.45);
+  background: rgba(34, 197, 94, 0.18);
+}
+
+.wf-flag-tile.is-wrong {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.18);
+}
+
+.wf-flag-tile.is-missed {
+  border: 2px dashed #facc15;
+  background: rgba(234, 179, 8, 0.12);
+}
+
+.wf-tile-img-wrap {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #0f172a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wf-tile-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.wf-tile-name {
+  margin-top: 4px;
+  font-size: 0.68rem;
+  color: #e2e8f0;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.15;
+  word-break: keep-all;
+}
+
+.wf-tile-badge {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  font-size: 0.65rem;
+  font-weight: 900;
+  padding: 2px 5px;
+  border-radius: 6px;
+  color: #fff;
+}
+
+.wf-tile-badge.ok {
+  background: #16a34a;
+}
+
+.wf-tile-badge.err {
+  background: #dc2626;
+}
+
+.wf-tile-badge.miss {
+  background: #ca8a04;
+}
+
+/* Leaderboard */
+.wf-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  margin-top: 12px;
+}
+
+.wf-table th,
+.wf-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  text-align: center;
+}
+
+.wf-table th {
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+.wf-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+  color: #082f49;
+  font-weight: 900;
+  font-size: 0.96rem;
+  cursor: pointer;
+}
+
+.wf-btn-primary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.wf-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(30, 41, 59, 0.85);
+  color: #e2e8f0;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.wf-input {
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: #f8fafc;
+  font-size: 0.94rem;
+  width: 100%;
+  box-sizing: border-box;
+}

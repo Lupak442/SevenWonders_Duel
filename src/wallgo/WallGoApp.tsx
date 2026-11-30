@@ -33,6 +33,7 @@ import {
   placeWall,
 } from './engine';
 import { PartyBridge } from '../party/types';
+import { getSavedPlayerName, savePlayerName } from '../utils/playerName';
 import { WallEdge, WallGoDifficulty, WallGoState } from './types';
 import './wallgo.css';
 
@@ -71,7 +72,7 @@ export const WallGoApp: React.FC<WallGoAppProps> = ({
   const [playerCount, setPlayerCount] = useState<2 | 3>(2);
   const [onlineWithBot, setOnlineWithBot] = useState(false);
   const [difficulty, setDifficulty] = useState<WallGoDifficulty>('normal');
-  const [p1Name, setP1Name] = useState('플레이어 1');
+  const [p1Name, setP1Name] = useState(() => getSavedPlayerName('플레이어 1'));
   const [p2Name, setP2Name] = useState('플레이어 2');
   const [p3Name, setP3Name] = useState('플레이어 3');
   const [serverUrl, setServerUrl] = useState(getDefaultWsUrl);
@@ -388,7 +389,10 @@ export const WallGoApp: React.FC<WallGoAppProps> = ({
               <input
                 className="text-input"
                 value={p1Name}
-                onChange={(e) => setP1Name(e.target.value)}
+                onChange={(e) => {
+                  setP1Name(e.target.value);
+                  savePlayerName(e.target.value);
+                }}
                 maxLength={12}
               />
             </label>
