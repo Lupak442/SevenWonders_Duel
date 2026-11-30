@@ -897,7 +897,7 @@ export const MemoryPokerApp: React.FC<MemoryPokerAppProps> = ({
                     </div>
                     {p0Rank !== null && (
                       <div style={{ fontSize: '0.76rem', color: '#fde047', fontWeight: 800, marginTop: 3 }}>
-                        ({p0Rank}순위 패 / 120조합)
+                        ({p0Rank.rank}순위 패 / {p0Rank.totalRanks}조합 중)
                       </div>
                     )}
                   </div>
@@ -913,7 +913,7 @@ export const MemoryPokerApp: React.FC<MemoryPokerAppProps> = ({
                     </div>
                     {p1Rank !== null && (
                       <div style={{ fontSize: '0.76rem', color: '#fde047', fontWeight: 800, marginTop: 3 }}>
-                        ({p1Rank}순위 패 / 120조합)
+                        ({p1Rank.rank}순위 패 / {p1Rank.totalRanks}조합 중)
                       </div>
                     )}
                   </div>

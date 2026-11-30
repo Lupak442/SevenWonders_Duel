@@ -122,20 +122,28 @@ export function getTop5PossibleHands(
   return getAllRankedHands(board16, community3).slice(0, 5);
 }
 
-/** 1-based competition rank among all 120 combos (tied hands share the same rank). */
+/** Dense rank among distinct hand tiers (e.g. rank 3 out of 48 distinct hand strengths). */
 export function getComboRank(
   sortedAll: readonly TopHandCombo[],
   targetEval: ReturnType<typeof evaluate5CardHand>
-): number {
-  let betterCount = 0;
-  for (const item of sortedAll) {
-    if (compareHandEvals(item.handEval, targetEval) > 0) {
-      betterCount += 1;
-    } else {
-      break;
+): { rank: number; totalRanks: number } {
+  let totalRanks = 0;
+  let rank = 1;
+  let found = false;
+
+  for (let i = 0; i < sortedAll.length; i++) {
+    const isNewTier =
+      i === 0 || compareHandEvals(sortedAll[i - 1].handEval, sortedAll[i].handEval) !== 0;
+    if (isNewTier) {
+      totalRanks += 1;
+    }
+    if (!found && compareHandEvals(sortedAll[i].handEval, targetEval) === 0) {
+      rank = totalRanks;
+      found = true;
     }
   }
-  return betterCount + 1;
+
+  return { rank, totalRanks };
 }
 
 export function startSelectPhase(
