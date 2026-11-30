@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { BookOpen, Bot, Dices, Flag, Globe, Grid3X3, Landmark, Plus, Shield, Sparkles, Swords, Users } from 'lucide-react';
 import { AIDifficulty } from '../engine/types';
 import { getSavedPlayerName, savePlayerName } from '../utils/playerName';
+import { InstallAppButton } from './InstallAppButton';
 
 interface LobbyProps {
   onStartAI: (
@@ -69,6 +70,7 @@ export const Lobby: React.FC<LobbyProps> = ({
   return (
     <div className="lobby-screen">
       <div className="top-game-switchers">
+        <InstallAppButton />
         <button
           type="button"
           className="game-switch-pill"

@@ -1,0 +1,17 @@
+{
+  "name": "보드게임 파티 라운지",
+  "short_name": "파티 라운지",
+  "description": "세븐 원더스 듀얼 · 벽바둑 2 · 힛 & 스테이 · 그라데이션 · 만국기 · 기억 포커",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0f19",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
