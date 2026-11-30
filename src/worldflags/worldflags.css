@@ -110,23 +110,25 @@
 }
 
 .wf-big-flag-wrap {
-  width: min(340px, 82vw);
+  width: min(360px, 86vw);
   aspect-ratio: 3 / 2;
-  background: #0f172a;
+  background: #0b1120;
   border-radius: 14px;
   overflow: hidden;
-  border: 3px solid rgba(255, 255, 255, 0.25);
+  border: 3px solid rgba(255, 255, 255, 0.22);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 8px;
+  box-sizing: border-box;
   margin: 16px 0;
 }
 
 .wf-big-flag-img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 
@@ -148,23 +150,28 @@
 /* Phase 2 & 3: 5x5 Flag Grid */
 .wf-grid-25 {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
   margin: 14px 0;
+  width: 100%;
 }
 
 @media (max-width: 600px) {
   .wf-grid-25 {
-    gap: 6px;
+    gap: 5px;
   }
 }
 
 .wf-flag-tile {
   position: relative;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 5px;
+  padding: 4px;
   border-radius: 10px;
   border: 2px solid rgba(148, 163, 184, 0.25);
   background: rgba(30, 41, 59, 0.7);
@@ -205,16 +212,18 @@
   aspect-ratio: 3 / 2;
   border-radius: 6px;
   overflow: hidden;
-  background: #0f172a;
+  background: #0b1120;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 2px;
+  box-sizing: border-box;
 }
 
 .wf-tile-img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 
