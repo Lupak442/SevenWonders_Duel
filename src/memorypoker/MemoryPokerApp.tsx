@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  BookOpen,
   Bot,
   Check,
   Clock,
@@ -11,6 +12,7 @@ import {
   Sparkles,
   Trophy,
   Users,
+  X,
 } from 'lucide-react';
 import { GameSwitcherBar, NavGameId } from '../components/GameSwitcherBar';
 import { PartyBridge } from '../party/types';
@@ -19,6 +21,7 @@ import {
   CELL_LABELS,
   createInitialMemoryPokerState,
   forceTimeoutSelection,
+  getTop5PossibleHands,
   MEMORIZE_MS,
   SELECT_MS,
   startNextRound,
@@ -55,6 +58,107 @@ const SUIT_SYMBOL: Record<Suit, string> = {
   D: '♦',
   C: '♣',
 };
+
+const POKER_GUIDE_ROWS = [
+  { rank: '1위', name: '로열 스트레이트 플러시', example: '10♠ J♠ Q♠ K♠ A♠', desc: '같은 무늬 10-J-Q-K-A (최강!)' },
+  { rank: '2위', name: '스트레이트 플러시', example: '5♥ 6♥ 7♥ 8♥ 9♥', desc: '같은 무늬 연속 5장' },
+  { rank: '3위', name: '포카드 (Four of a Kind)', example: 'K♠ K♥ K♦ K♣ 4♠', desc: '같은 숫자 4장' },
+  { rank: '4위', name: '풀하우스 (Full House)', example: 'Q♠ Q♥ Q♦ 7♣ 7♠', desc: '같은 숫자 3장 + 같은 숫자 2장' },
+  { rank: '5위', name: '플러시 (Flush)', example: 'A♦ 10♦ 7♦ 5♦ 2♦', desc: '무늬가 모두 같은 5장' },
+  { rank: '6위', name: '스트레이트 (Straight)', example: '6♠ 7♥ 8♦ 9♣ 10♠', desc: '무늬 무관 연속 5장 (A-2-3-4-5 가능)' },
+  { rank: '7위', name: '트리플 (Three of a Kind)', example: 'J♠ J♥ J♦ 9♣ 3♠', desc: '같은 숫자 3장' },
+  { rank: '8위', name: '투페어 (Two Pair)', example: '10♠ 10♥ 6♦ 6♣ A♠', desc: '같은 숫자 2장 세트 2개' },
+  { rank: '9위', name: '원페어 (One Pair)', example: 'K♠ K♥ 9♦ 5♣ 2♠', desc: '같은 숫자 2장' },
+  { rank: '10위', name: '하이카드 (High Card)', example: 'A♠ Q♥ 8♦ 4♣ 2♠', desc: '위 족보 없을 때 가장 큰 숫자(A > K > ... > 2)' },
+];
+
+function PokerHandGuideModal({ onClose }: { onClose: () => void }) {
+  return (
+    <div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 210,
+        background: 'rgba(0,0,0,0.78)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 14,
+      }}
+      onClick={onClose}
+    >
+      <div
+        style={{
+          width: '100%',
+          maxWidth: 520,
+          maxHeight: '86vh',
+          overflowY: 'auto',
+          background: '#0f172a',
+          border: '1px solid rgba(52, 211, 153, 0.45)',
+          borderRadius: 18,
+          padding: 18,
+          color: '#f8fafc',
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+          <strong style={{ fontSize: '1.05rem', color: '#6ee7b7' }}>
+            📖 5장 포커 족보 도우미 (높은 순)
+          </strong>
+          <button
+            type="button"
+            onClick={onClose}
+            style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+          >
+            <X size={18} />
+          </button>
+        </div>
+        <p style={{ fontSize: '0.8rem', color: '#94a3b8', margin: '0 0 12px' }}>
+          무늬 우열은 없으며, 같은 족보면 주력 숫자 → 남은 카드(키커) 순으로 비교합니다.
+        </p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+          {POKER_GUIDE_ROWS.map((row) => (
+            <div
+              key={row.rank}
+              style={{
+                background: 'rgba(30, 41, 59, 0.75)',
+                border: '1px solid rgba(148, 163, 184, 0.18)',
+                borderRadius: 10,
+                padding: '8px 10px',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 8,
+              }}
+            >
+              <div>
+                <div style={{ fontSize: '0.84rem', fontWeight: 800 }}>
+                  <span style={{ color: '#fde047', marginRight: 6 }}>{row.rank}</span>
+                  {row.name}
+                </div>
+                <div style={{ fontSize: '0.74rem', color: '#94a3b8' }}>{row.desc}</div>
+              </div>
+              <div
+                style={{
+                  fontFamily: 'ui-monospace, monospace',
+                  fontSize: '0.76rem',
+                  fontWeight: 800,
+                  color: '#e2e8f0',
+                  background: 'rgba(15, 23, 42, 0.9)',
+                  padding: '4px 7px',
+                  borderRadius: 6,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {row.example}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function CardFace({
   card,
@@ -136,6 +240,8 @@ export const MemoryPokerApp: React.FC<MemoryPokerAppProps> = ({
   const lastPhaseKeyRef = useRef<string>('');
   const [selectedCells, setSelectedCells] = useState<number[]>([]);
   const [localHandoff, setLocalHandoff] = useState<string | null>(null);
+  const [showHandGuide, setShowHandGuide] = useState(false);
+  const [lobbyShowTop5, setLobbyShowTop5] = useState(true);
 
   const closeSocket = useCallback(() => {
     if (wsRef.current) {
@@ -251,6 +357,7 @@ export const MemoryPokerApp: React.FC<MemoryPokerAppProps> = ({
         difficulty,
         p0Name,
         p1Name: mode === 'ai' ? '기억 봇' : p1Name,
+        showTop5: lobbyShowTop5,
       })
     );
   };
@@ -263,6 +370,7 @@ export const MemoryPokerApp: React.FC<MemoryPokerAppProps> = ({
       mode: 'online',
       p0Name,
       p1Name: '상대 대기 중...',
+      showTop5: lobbyShowTop5,
     });
     const ws = new WebSocket(serverUrl);
     wsRef.current = ws;
@@ -502,8 +610,34 @@ export const MemoryPokerApp: React.FC<MemoryPokerAppProps> = ({
                 )}
               </>
             )}
+            <label
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 7,
+                fontSize: '0.84rem',
+                color: '#cbd5e1',
+                cursor: 'pointer',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={lobbyShowTop5}
+                onChange={(e) => setLobbyShowTop5(e.target.checked)}
+              />
+              라운드 종료 시 최고 조합 TOP 5 공개 (초보자 학습용)
+            </label>
+
+            <button
+              type="button"
+              className="mp-btn-secondary"
+              onClick={() => setShowHandGuide(true)}
+            >
+              <BookOpen size={15} /> 📖 5장 포커 족보 도우미 보기
+            </button>
           </div>
         </div>
+        {showHandGuide && <PokerHandGuideModal onClose={() => setShowHandGuide(false)} />}
       </div>
     );
   }
@@ -564,10 +698,16 @@ export const MemoryPokerApp: React.FC<MemoryPokerAppProps> = ({
   const showBoardFaceUp = state.phase === 'memorize' || state.phase === 'reveal' || state.phase === 'game_over';
   const showCommunityFaceUp = state.phase !== 'memorize';
 
+  const top5Combos = useMemo(() => {
+    if (!state || (state.phase !== 'reveal' && state.phase !== 'game_over')) return [];
+    if (state.showTop5 === false) return [];
+    return getTop5PossibleHands(state.board16, state.community3);
+  }, [state?.phase, state?.board16, state?.community3, state?.showTop5]);
+
   return (
     <div className="mp-screen">
-      {!partyBridge && (
-        <div className="mp-topbar">
+      <div className="mp-topbar">
+        {!partyBridge ? (
           <button
             type="button"
             className="mp-pill-btn"
@@ -578,9 +718,36 @@ export const MemoryPokerApp: React.FC<MemoryPokerAppProps> = ({
           >
             <ArrowLeft size={14} /> 기억 포커 로비
           </button>
-          {roomCode && (
-            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-              <span style={{ color: '#fde047', fontWeight: 800, fontSize: '0.88rem' }}>
+        ) : (
+          <span />
+        )}
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="mp-pill-btn"
+            onClick={() => setShowHandGuide(true)}
+          >
+            <BookOpen size={13} /> 족보 도우미
+          </button>
+          {isHostController && (
+            <button
+              type="button"
+              className="mp-pill-btn"
+              style={
+                state.showTop5 !== false
+                  ? { borderColor: '#34d399', color: '#6ee7b7' }
+                  : { opacity: 0.7 }
+              }
+              onClick={() =>
+                applyAndSync((prev) => ({ ...prev, showTop5: prev.showTop5 === false }))
+              }
+            >
+              TOP 5: {state.showTop5 !== false ? 'ON' : 'OFF'}
+            </button>
+          )}
+          {!partyBridge && roomCode && (
+            <>
+              <span style={{ color: '#fde047', fontWeight: 800, fontSize: '0.84rem' }}>
                 방 {roomCode}
               </span>
               <button
@@ -599,10 +766,10 @@ export const MemoryPokerApp: React.FC<MemoryPokerAppProps> = ({
               >
                 {copied === 'link' ? <Check size={12} /> : <Link2 size={12} />} 링크
               </button>
-            </div>
+            </>
           )}
         </div>
-      )}
+      </div>
 
       <div className="mp-card">
         {/* Scoreboard */}
@@ -762,6 +929,62 @@ export const MemoryPokerApp: React.FC<MemoryPokerAppProps> = ({
                     </button>
                   )}
                 </div>
+
+                {top5Combos.length > 0 && (
+                  <div
+                    style={{
+                      marginTop: 14,
+                      paddingTop: 12,
+                      borderTop: '1px solid rgba(148, 163, 184, 0.2)',
+                      textAlign: 'left',
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontSize: '0.8rem',
+                        fontWeight: 800,
+                        color: '#6ee7b7',
+                        marginBottom: 8,
+                        textAlign: 'center',
+                      }}
+                    >
+                      💡 이 판에서 만들 수 있던 최고 족보 TOP 5
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                      {top5Combos.map((combo, i) => (
+                        <div
+                          key={`${combo.indices[0]}-${combo.indices[1]}`}
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            background: 'rgba(15, 23, 42, 0.72)',
+                            border: '1px solid rgba(148, 163, 184, 0.16)',
+                            borderRadius: 8,
+                            padding: '6px 10px',
+                            fontSize: '0.8rem',
+                          }}
+                        >
+                          <span>
+                            <strong style={{ color: '#fde047', marginRight: 6 }}>
+                              #{i + 1}
+                            </strong>
+                            <span style={{ color: '#38bdf8', fontWeight: 800 }}>
+                              [{combo.coords[0]}, {combo.coords[1]}]
+                            </span>{' '}
+                            <span style={{ color: '#cbd5e1' }}>
+                              ({rankLabel(combo.cards[0].rank)}
+                              {SUIT_SYMBOL[combo.cards[0].suit]},{' '}
+                              {rankLabel(combo.cards[1].rank)}
+                              {SUIT_SYMBOL[combo.cards[1].suit]})
+                            </span>
+                          </span>
+                          <strong style={{ color: '#f8fafc' }}>{combo.handEval.label}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -855,6 +1078,7 @@ export const MemoryPokerApp: React.FC<MemoryPokerAppProps> = ({
           </>
         )}
       </div>
+      {showHandGuide && <PokerHandGuideModal onClose={() => setShowHandGuide(false)} />}
     </div>
   );
 };

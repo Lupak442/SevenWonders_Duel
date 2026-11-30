@@ -42,4 +42,5 @@ export interface MemoryPokerState {
   players: [MemoryPokerPlayer, MemoryPokerPlayer];
   lastResult: MemoryPokerRoundResult | null;
   winner: 0 | 1 | null;
+  showTop5?: boolean;
 }

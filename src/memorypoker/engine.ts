@@ -50,6 +50,7 @@ export function createInitialMemoryPokerState(options: {
   difficulty?: MemoryPokerDifficulty;
   p0Name?: string;
   p1Name?: string;
+  showTop5?: boolean;
   now?: number;
 }): MemoryPokerState {
   const {
@@ -57,6 +58,7 @@ export function createInitialMemoryPokerState(options: {
     difficulty = 'normal',
     p0Name = '플레이어 1',
     p1Name = mode === 'ai' ? '기억 봇' : '플레이어 2',
+    showTop5 = true,
     now = Date.now(),
   } = options;
 
@@ -82,7 +84,35 @@ export function createInitialMemoryPokerState(options: {
     ],
     lastResult: null,
     winner: null,
+    showTop5,
   };
+}
+
+export interface TopHandCombo {
+  indices: [number, number];
+  coords: [string, string];
+  cards: [PlayingCard, PlayingCard];
+  handEval: ReturnType<typeof evaluate5CardHand>;
+}
+
+export function getTop5PossibleHands(
+  board16: readonly PlayingCard[],
+  community3: readonly PlayingCard[]
+): TopHandCombo[] {
+  const all: TopHandCombo[] = [];
+  for (let i = 0; i < board16.length; i++) {
+    for (let j = i + 1; j < board16.length; j++) {
+      const handEval = evaluate5CardHand([...community3, board16[i], board16[j]]);
+      all.push({
+        indices: [i, j],
+        coords: [CELL_LABELS[i], CELL_LABELS[j]],
+        cards: [board16[i], board16[j]],
+        handEval,
+      });
+    }
+  }
+  all.sort((a, b) => compareHandEvals(b.handEval, a.handEval));
+  return all.slice(0, 5);
 }
 
 export function startSelectPhase(
