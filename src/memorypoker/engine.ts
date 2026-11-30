@@ -95,7 +95,7 @@ export interface TopHandCombo {
   handEval: ReturnType<typeof evaluate5CardHand>;
 }
 
-export function getTop5PossibleHands(
+export function getAllRankedHands(
   board16: readonly PlayingCard[],
   community3: readonly PlayingCard[]
 ): TopHandCombo[] {
@@ -112,7 +112,30 @@ export function getTop5PossibleHands(
     }
   }
   all.sort((a, b) => compareHandEvals(b.handEval, a.handEval));
-  return all.slice(0, 5);
+  return all;
+}
+
+export function getTop5PossibleHands(
+  board16: readonly PlayingCard[],
+  community3: readonly PlayingCard[]
+): TopHandCombo[] {
+  return getAllRankedHands(board16, community3).slice(0, 5);
+}
+
+/** 1-based competition rank among all 120 combos (tied hands share the same rank). */
+export function getComboRank(
+  sortedAll: readonly TopHandCombo[],
+  targetEval: ReturnType<typeof evaluate5CardHand>
+): number {
+  let betterCount = 0;
+  for (const item of sortedAll) {
+    if (compareHandEvals(item.handEval, targetEval) > 0) {
+      betterCount += 1;
+    } else {
+      break;
+    }
+  }
+  return betterCount + 1;
 }
 
 export function startSelectPhase(

@@ -21,7 +21,8 @@ import {
   CELL_LABELS,
   createInitialMemoryPokerState,
   forceTimeoutSelection,
-  getTop5PossibleHands,
+  getAllRankedHands,
+  getComboRank,
   MEMORIZE_MS,
   SELECT_MS,
   startNextRound,
@@ -698,11 +699,21 @@ export const MemoryPokerApp: React.FC<MemoryPokerAppProps> = ({
   const showBoardFaceUp = state.phase === 'memorize' || state.phase === 'reveal' || state.phase === 'game_over';
   const showCommunityFaceUp = state.phase !== 'memorize';
 
-  const top5Combos = useMemo(() => {
+  const allRankedCombos = useMemo(() => {
     if (!state || (state.phase !== 'reveal' && state.phase !== 'game_over')) return [];
     if (state.showTop5 === false) return [];
-    return getTop5PossibleHands(state.board16, state.community3);
+    return getAllRankedHands(state.board16, state.community3);
   }, [state?.phase, state?.board16, state?.community3, state?.showTop5]);
+
+  const top5Combos = allRankedCombos.slice(0, 5);
+  const p0Rank =
+    allRankedCombos.length > 0 && state?.lastResult
+      ? getComboRank(allRankedCombos, state.lastResult.p0Eval)
+      : null;
+  const p1Rank =
+    allRankedCombos.length > 0 && state?.lastResult
+      ? getComboRank(allRankedCombos, state.lastResult.p1Eval)
+      : null;
 
   return (
     <div className="mp-screen">
@@ -884,6 +895,11 @@ export const MemoryPokerApp: React.FC<MemoryPokerAppProps> = ({
                     <div style={{ fontSize: '0.96rem', fontWeight: 900, marginTop: 4 }}>
                       {state.lastResult.p0Eval.label}
                     </div>
+                    {p0Rank !== null && (
+                      <div style={{ fontSize: '0.76rem', color: '#fde047', fontWeight: 800, marginTop: 3 }}>
+                        ({p0Rank}순위 패 / 120조합)
+                      </div>
+                    )}
                   </div>
                   <div
                     className={`mp-hand-box ${state.lastResult.winner === 1 ? 'winner' : ''}`}
@@ -895,6 +911,11 @@ export const MemoryPokerApp: React.FC<MemoryPokerAppProps> = ({
                     <div style={{ fontSize: '0.96rem', fontWeight: 900, marginTop: 4 }}>
                       {state.lastResult.p1Eval.label}
                     </div>
+                    {p1Rank !== null && (
+                      <div style={{ fontSize: '0.76rem', color: '#fde047', fontWeight: 800, marginTop: 3 }}>
+                        ({p1Rank}순위 패 / 120조합)
+                      </div>
+                    )}
                   </div>
                 </div>
 
