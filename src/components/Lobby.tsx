@@ -70,60 +70,64 @@ export const Lobby: React.FC<LobbyProps> = ({
   return (
     <div className="lobby-screen">
       <div className="top-game-switchers">
-        <InstallAppButton />
-        <button
-          type="button"
-          className="game-switch-pill"
-          style={{
-            borderColor: 'rgba(250, 204, 21, 0.55)',
-            background: 'rgba(234, 179, 8, 0.16)',
-            color: '#fef08a',
-          }}
-          onClick={onSwitchToParty}
-        >
-          <Users size={14} />
-          <span>🎉 파티 룸</span>
-        </button>
-        <button
-          type="button"
-          className="game-switch-pill"
-          onClick={onSwitchToWallGo}
-        >
-          <Grid3X3 size={14} />
-          <span>벽바둑 2</span>
-        </button>
-        <button
-          type="button"
-          className="game-switch-pill"
-          onClick={onSwitchToHitStay}
-        >
-          <Dices size={14} />
-          <span>힛 &amp; 스테이</span>
-        </button>
-        <button
-          type="button"
-          className="game-switch-pill"
-          onClick={onSwitchToGradation}
-        >
-          <Sparkles size={14} />
-          <span>그라데이션</span>
-        </button>
-        <button
-          type="button"
-          className="game-switch-pill"
-          onClick={onSwitchToWorldFlags}
-        >
-          <Flag size={14} />
-          <span>만국기</span>
-        </button>
-        <button
-          type="button"
-          className="game-switch-pill"
-          onClick={onSwitchToMemoryPoker}
-        >
-          <Swords size={14} />
-          <span>기억 포커</span>
-        </button>
+        <div className="top-primary-actions">
+          <button
+            type="button"
+            className="game-switch-pill"
+            style={{
+              borderColor: 'rgba(250, 204, 21, 0.55)',
+              background: 'rgba(234, 179, 8, 0.16)',
+              color: '#fef08a',
+            }}
+            onClick={onSwitchToParty}
+          >
+            <Users size={14} />
+            <span>🎉 통합 파티 룸</span>
+          </button>
+          <InstallAppButton />
+        </div>
+        <div className="top-games-grid">
+          <button
+            type="button"
+            className="game-switch-pill"
+            onClick={onSwitchToWallGo}
+          >
+            <Grid3X3 size={14} />
+            <span>벽바둑 2</span>
+          </button>
+          <button
+            type="button"
+            className="game-switch-pill"
+            onClick={onSwitchToHitStay}
+          >
+            <Dices size={14} />
+            <span>힛 &amp; 스테이</span>
+          </button>
+          <button
+            type="button"
+            className="game-switch-pill"
+            onClick={onSwitchToGradation}
+          >
+            <Sparkles size={14} />
+            <span>그라데이션</span>
+          </button>
+          <button
+            type="button"
+            className="game-switch-pill"
+            onClick={onSwitchToWorldFlags}
+          >
+            <Flag size={14} />
+            <span>만국기</span>
+          </button>
+          <button
+            type="button"
+            className="game-switch-pill"
+            onClick={onSwitchToMemoryPoker}
+          >
+            <Swords size={14} />
+            <span>기억 포커</span>
+          </button>
+        </div>
       </div>
       <div className="lobby-ambient-glow" aria-hidden="true" />
       <div className="lobby-card">
