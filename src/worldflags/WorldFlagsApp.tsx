@@ -71,8 +71,11 @@ export const WorldFlagsApp: React.FC<WorldFlagsAppProps> = ({
   const [onlineStatus, setOnlineStatus] = useState<string | null>(null);
   const [copied, setCopied] = useState<'code' | 'link' | null>(null);
 
-  // Local UI state for current round
+  // Local UI state for current round (uses local phase clock + 3s preload buffer before memorize)
+  const PREPARE_MS = 3000;
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const localPhaseStartRef = useRef<number>(Date.now());
+  const lastPhaseKeyRef = useRef<string>('');
   const [picked, setPicked] = useState<string[]>([]);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
@@ -127,10 +130,17 @@ export const WorldFlagsApp: React.FC<WorldFlagsAppProps> = ({
     });
   }, [currentRoundData]);
 
-  // Reset local picks whenever round changes
+  // Reset local picks & phase clock whenever round/phase changes
   useEffect(() => {
     setPicked([]);
-  }, [state?.round, state?.phase === 'memorize']);
+    if (!state) return;
+    const key = `${state.round}-${state.phase}`;
+    if (key !== lastPhaseKeyRef.current) {
+      lastPhaseKeyRef.current = key;
+      localPhaseStartRef.current = Date.now();
+      setNowMs(Date.now());
+    }
+  }, [state?.round, state?.phase]);
 
   const isWaitingOnline = Boolean(
     !partyBridge && state && state.mode === 'online' && joinedCount < state.players.length
@@ -140,16 +150,16 @@ export const WorldFlagsApp: React.FC<WorldFlagsAppProps> = ({
     ? partyBridge.isHost
     : state?.mode === 'solo' || myOnlineIdx === 0;
 
-  // High-frequency clock for memorize slideshow (1.0s per flag) & timers
+  // High-frequency clock for memorize slideshow (3s preload + 1.0s per flag x30) & timers
   useEffect(() => {
     if (!state || isWaitingOnline || state.phase === 'game_over') return;
     const id = window.setInterval(() => {
       const now = Date.now();
       setNowMs(now);
-      const elapsed = now - state.phaseStartedAt;
+      const elapsed = now - localPhaseStartRef.current;
       if (!isHostController) return;
 
-      if (state.phase === 'memorize' && elapsed >= MEMORIZE_DURATION_MS) {
+      if (state.phase === 'memorize' && elapsed >= PREPARE_MS + MEMORIZE_DURATION_MS) {
         applyAndSync((prev) =>
           prev.phase === 'memorize' ? advancePhase(prev, now) : prev
         );
@@ -418,8 +428,11 @@ export const WorldFlagsApp: React.FC<WorldFlagsAppProps> = ({
   const mySubmission =
     mySeat !== null ? state.players[mySeat]?.submissions[state.round] : undefined;
 
-  const elapsed = Math.max(0, nowMs - state.phaseStartedAt);
-  const memorizeSec = Math.min(29, Math.floor(elapsed / 1000));
+  const elapsed = Math.max(0, nowMs - localPhaseStartRef.current);
+  const isPreparing = state.phase === 'memorize' && elapsed < PREPARE_MS;
+  const prepareCount = Math.max(1, Math.ceil((PREPARE_MS - elapsed) / 1000));
+  const memElapsed = Math.max(0, elapsed - PREPARE_MS);
+  const memorizeSec = Math.min(29, Math.floor(memElapsed / 1000));
   const memorizeLoop = Math.floor(memorizeSec / 10) + 1;
   const memorizeFlagIdx = memorizeSec % 10;
   const currentMemCode = currentRoundData?.sequence10[memorizeFlagIdx] ?? 'kr';
@@ -438,7 +451,7 @@ export const WorldFlagsApp: React.FC<WorldFlagsAppProps> = ({
 
   const handleSubmit = () => {
     if (mySeat === null || mySubmission || state.phase !== 'select') return;
-    const submitElapsed = Math.max(0, Date.now() - state.phaseStartedAt);
+    const submitElapsed = Math.max(0, Date.now() - localPhaseStartRef.current);
     applyAndSync((prev) =>
       submitPlayerAnswers(prev, mySeat, picked, submitElapsed, false, Date.now())
     );
@@ -539,35 +552,57 @@ export const WorldFlagsApp: React.FC<WorldFlagsAppProps> = ({
             </p>
           </div>
         ) : state.phase === 'memorize' && currentRoundData ? (
-          <div className="wf-memorize-stage">
-            <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#38bdf8' }}>
-              {memorizeLoop} / 3바퀴 · {memorizeFlagIdx + 1} / 10번째 국기
-            </div>
-            <div className="wf-big-flag-wrap">
-              {failedImages[currentMemCode] ? (
-                <span style={{ fontSize: '6rem' }}>{getFlagEmoji(currentMemCode)}</span>
-              ) : (
-                <img
-                  key={`${memorizeLoop}-${currentMemCode}`}
-                  src={getFlagImageUrl(currentMemCode)}
-                  alt=""
-                  className="wf-big-flag-img"
-                  onError={() =>
-                    setFailedImages((prev) => ({ ...prev, [currentMemCode]: true }))
-                  }
-                />
-              )}
-            </div>
-            <div className="wf-progress-bar">
+          isPreparing ? (
+            <div className="wf-memorize-stage">
+              <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#38bdf8' }}>
+                국기 이미지 프리로딩 중... 집중하세요!
+              </div>
               <div
-                className="wf-progress-fill"
-                style={{ width: `${Math.min(100, (elapsed / MEMORIZE_DURATION_MS) * 100)}%` }}
-              />
+                style={{
+                  fontSize: '4.5rem',
+                  fontWeight: 900,
+                  color: '#fde047',
+                  margin: '28px 0',
+                  lineHeight: 1,
+                }}
+              >
+                {prepareCount}
+              </div>
+              <p style={{ fontSize: '0.82rem', color: '#94a3b8', margin: 0 }}>
+                잠시 후 10개 국기가 1초씩 총 3바퀴 연속 재생됩니다.
+              </p>
             </div>
-            <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: 10 }}>
-              국가명 없이 10개 국기가 1초씩 총 3번 반복됩니다. 집중해서 기억하세요!
-            </p>
-          </div>
+          ) : (
+            <div className="wf-memorize-stage">
+              <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#38bdf8' }}>
+                {memorizeLoop} / 3바퀴 · {memorizeFlagIdx + 1} / 10번째 국기
+              </div>
+              <div className="wf-big-flag-wrap">
+                {failedImages[currentMemCode] ? (
+                  <span style={{ fontSize: '6rem' }}>{getFlagEmoji(currentMemCode)}</span>
+                ) : (
+                  <img
+                    key={`${memorizeLoop}-${currentMemCode}`}
+                    src={getFlagImageUrl(currentMemCode)}
+                    alt=""
+                    className="wf-big-flag-img"
+                    onError={() =>
+                      setFailedImages((prev) => ({ ...prev, [currentMemCode]: true }))
+                    }
+                  />
+                )}
+              </div>
+              <div className="wf-progress-bar">
+                <div
+                  className="wf-progress-fill"
+                  style={{ width: `${Math.min(100, (memElapsed / MEMORIZE_DURATION_MS) * 100)}%` }}
+                />
+              </div>
+              <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: 10 }}>
+                국가명 없이 10개 국기가 1초씩 총 3번 반복됩니다. 집중해서 기억하세요!
+              </p>
+            </div>
+          )
         ) : state.phase === 'select' && currentRoundData ? (
           <div>
             <div

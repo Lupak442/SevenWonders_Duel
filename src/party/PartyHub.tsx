@@ -481,6 +481,13 @@ export const PartyHub: React.FC<PartyHubProps> = ({
       </div>
 
       <div className="party-card">
+        <div className="game-lobby-banner-wrap">
+          <img src="/art/party_hero.jpg" alt="통합 파티 룸" className="game-lobby-banner-img" />
+          <div className="game-lobby-banner-scrim" />
+          <div className="game-lobby-emblem">
+            <Sparkles size={14} /> PARTY LOUNGE · 6종 보드게임 통합 허브
+          </div>
+        </div>
         {!room ? (
           <>
             <div className="party-hero">
@@ -654,10 +661,13 @@ export const PartyHub: React.FC<PartyHubProps> = ({
                     className={`party-game-card ${selectedGame === 'seven' ? 'active' : ''}`}
                     onClick={() => setSelectedGame('seven')}
                   >
-                    <div className="party-game-card-title">
-                      <Landmark size={17} color="#facc15" /> 세븐 원더스 듀얼
+                    <img src="/art/party_hero.jpg" alt="" className="party-game-thumb" />
+                    <div className="party-game-body">
+                      <div className="party-game-card-title">
+                        <Landmark size={16} color="#facc15" /> 세븐 원더스 듀얼
+                      </div>
+                      <div className="party-game-card-meta">2인 전략 대결 · 나머지 관전</div>
                     </div>
-                    <div className="party-game-card-meta">2인 전략 대결 · 나머지 관전</div>
                   </button>
 
                   <button
@@ -665,10 +675,13 @@ export const PartyHub: React.FC<PartyHubProps> = ({
                     className={`party-game-card ${selectedGame === 'wallgo' ? 'active' : ''}`}
                     onClick={() => setSelectedGame('wallgo')}
                   >
-                    <div className="party-game-card-title">
-                      <Grid3X3 size={17} color="#38bdf8" /> 벽바둑 2
+                    <img src="/assets/wallgo/wg-lobby-hero.jpg" alt="" className="party-game-thumb" />
+                    <div className="party-game-body">
+                      <div className="party-game-card-title">
+                        <Grid3X3 size={16} color="#38bdf8" /> 벽바둑 2
+                      </div>
+                      <div className="party-game-card-meta">2인/3인전 · 봇 채우기 가능</div>
                     </div>
-                    <div className="party-game-card-meta">2인전 / 3인전 (봇 채우기 가능)</div>
                   </button>
 
                   <button
@@ -676,10 +689,13 @@ export const PartyHub: React.FC<PartyHubProps> = ({
                     className={`party-game-card ${selectedGame === 'hitstay' ? 'active' : ''}`}
                     onClick={() => setSelectedGame('hitstay')}
                   >
-                    <div className="party-game-card-title">
-                      <Dices size={17} color="#f87171" /> 힛 &amp; 스테이
+                    <img src="/art/memorypoker_hero.jpg" alt="" className="party-game-thumb" />
+                    <div className="party-game-body">
+                      <div className="party-game-card-title">
+                        <Dices size={16} color="#f87171" /> 힛 &amp; 스테이
+                      </div>
+                      <div className="party-game-card-meta">2~4인 생존 포커 · 봇 채우기 가능</div>
                     </div>
-                    <div className="party-game-card-meta">2~4인 서바이벌 포커 · 비밀패 보호</div>
                   </button>
 
                   <button
@@ -687,10 +703,13 @@ export const PartyHub: React.FC<PartyHubProps> = ({
                     className={`party-game-card ${selectedGame === 'gradation' ? 'active' : ''}`}
                     onClick={() => setSelectedGame('gradation')}
                   >
-                    <div className="party-game-card-title">
-                      <Sparkles size={17} color="#e2e8f0" /> 그라데이션
+                    <img src="/art/gradation_hero.jpg" alt="" className="party-game-thumb" />
+                    <div className="party-game-body">
+                      <div className="party-game-card-title">
+                        <Sparkles size={16} color="#e2e8f0" /> 그라데이션
+                      </div>
+                      <div className="party-game-card-meta">2인 숫자·색깔 추리 · 나머지 관전</div>
                     </div>
-                    <div className="party-game-card-meta">2인 숫자·색깔 추리 · 나머지 관전</div>
                   </button>
 
                   <button
@@ -698,10 +717,13 @@ export const PartyHub: React.FC<PartyHubProps> = ({
                     className={`party-game-card ${selectedGame === 'worldflags' ? 'active' : ''}`}
                     onClick={() => setSelectedGame('worldflags')}
                   >
-                    <div className="party-game-card-title">
-                      <Flag size={17} color="#38bdf8" /> 만국기
+                    <img src="/art/worldflags_hero.jpg" alt="" className="party-game-thumb" />
+                    <div className="party-game-body">
+                      <div className="party-game-card-title">
+                        <Flag size={16} color="#38bdf8" /> 만국기
+                      </div>
+                      <div className="party-game-card-meta">최대 6인 동시 출전 · 195개국 암기</div>
                     </div>
-                    <div className="party-game-card-meta">최대 6인 동시 출전 · 195개국 암기</div>
                   </button>
 
                   <button
@@ -709,10 +731,13 @@ export const PartyHub: React.FC<PartyHubProps> = ({
                     className={`party-game-card ${selectedGame === 'memorypoker' ? 'active' : ''}`}
                     onClick={() => setSelectedGame('memorypoker')}
                   >
-                    <div className="party-game-card-title">
-                      <Gamepad2 size={17} color="#34d399" /> 기억 포커
+                    <img src="/art/memorypoker_hero.jpg" alt="" className="party-game-thumb" />
+                    <div className="party-game-body">
+                      <div className="party-game-card-title">
+                        <Gamepad2 size={16} color="#34d399" /> 기억 포커
+                      </div>
+                      <div className="party-game-card-meta">2인 5판 3선승 · 나머지 관전</div>
                     </div>
-                    <div className="party-game-card-meta">2인 5판 3선승 · 나머지 관전</div>
                   </button>
                 </div>
 

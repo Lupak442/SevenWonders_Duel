@@ -132,6 +132,8 @@ export const MemoryPokerApp: React.FC<MemoryPokerAppProps> = ({
 
   // Active turn local UI
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const localPhaseStartRef = useRef<number>(Date.now());
+  const lastPhaseKeyRef = useRef<string>('');
   const [selectedCells, setSelectedCells] = useState<number[]>([]);
   const [localHandoff, setLocalHandoff] = useState<string | null>(null);
 
@@ -145,12 +147,40 @@ export const MemoryPokerApp: React.FC<MemoryPokerAppProps> = ({
     setJoinedCount(1);
   }, []);
 
+  // Merge incoming online/party state safely to prevent simultaneous-pick overwrites
+  const mergeIncomingState = useCallback((incoming: MemoryPokerState) => {
+    setState((prev) => {
+      if (
+        prev &&
+        prev.roundNumber === incoming.roundNumber &&
+        prev.phase === 'select' &&
+        incoming.phase === 'select'
+      ) {
+        const p0 = incoming.players[0].pickedIndices ?? prev.players[0].pickedIndices;
+        const p1 = incoming.players[1].pickedIndices ?? prev.players[1].pickedIndices;
+        if (p0 && p1) {
+          let merged = submitPlayerPick(incoming, 0, p0, Date.now());
+          merged = submitPlayerPick(merged, 1, p1, Date.now());
+          return merged;
+        }
+        return {
+          ...incoming,
+          players: [
+            { ...incoming.players[0], pickedIndices: p0 },
+            { ...incoming.players[1], pickedIndices: p1 },
+          ],
+        };
+      }
+      return incoming;
+    });
+  }, []);
+
   useEffect(() => {
     if (!partyBridge) return;
-    setState(partyBridge.syncedState);
+    mergeIncomingState(partyBridge.syncedState);
     const s = partyBridge.mySeatIndex;
     setMyOnlineIdx(s === 0 || s === 1 ? s : null);
-  }, [partyBridge?.syncedState, partyBridge?.mySeatIndex]);
+  }, [partyBridge?.syncedState, partyBridge?.mySeatIndex, mergeIncomingState]);
 
   const applyAndSync = useCallback(
     (updater: (prev: MemoryPokerState) => MemoryPokerState) => {
@@ -170,6 +200,13 @@ export const MemoryPokerApp: React.FC<MemoryPokerAppProps> = ({
 
   useEffect(() => {
     setSelectedCells([]);
+    if (!state) return;
+    const key = `${state.roundNumber}-${state.phase}`;
+    if (key !== lastPhaseKeyRef.current) {
+      lastPhaseKeyRef.current = key;
+      localPhaseStartRef.current = Date.now();
+      setNowMs(Date.now());
+    }
   }, [state?.roundNumber, state?.phase]);
 
   const isWaitingOnline = Boolean(
@@ -180,14 +217,14 @@ export const MemoryPokerApp: React.FC<MemoryPokerAppProps> = ({
     ? partyBridge.isHost
     : state?.mode !== 'online' || myOnlineIdx === 0;
 
-  // Timer loop for 20s memorize & 30s select
+  // Timer loop for 20s memorize & 30s select (uses local phase clock to prevent cross-device clock skew!)
   useEffect(() => {
     if (!state || isWaitingOnline || localHandoff) return;
     if (state.phase !== 'memorize' && state.phase !== 'select') return;
     const id = window.setInterval(() => {
       const now = Date.now();
       setNowMs(now);
-      const elapsed = now - state.phaseStartedAt;
+      const elapsed = now - localPhaseStartRef.current;
       if (!isHostController) return;
 
       if (state.phase === 'memorize' && elapsed >= MEMORIZE_MS) {
@@ -488,7 +525,7 @@ export const MemoryPokerApp: React.FC<MemoryPokerAppProps> = ({
   const alreadyPicked =
     activeSeat !== null && state.players[activeSeat].pickedIndices !== null;
 
-  const elapsed = Math.max(0, nowMs - state.phaseStartedAt);
+  const elapsed = Math.max(0, nowMs - localPhaseStartRef.current);
   const memLeft = Math.max(0, Math.ceil((MEMORIZE_MS - elapsed) / 1000));
   const selLeft = Math.max(0, Math.ceil((SELECT_MS - elapsed) / 1000));
 
