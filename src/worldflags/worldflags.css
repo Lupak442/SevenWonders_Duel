@@ -185,9 +185,11 @@
 }
 
 .wf-flag-tile.is-picked {
-  border-color: #38bdf8;
-  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45);
-  background: rgba(14, 165, 233, 0.18);
+  border: 4px solid #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.78), 0 0 14px rgba(239, 68, 68, 0.65);
+  background: rgba(239, 68, 68, 0.28);
+  transform: scale(1.03);
+  z-index: 2;
 }
 
 .wf-flag-tile.is-correct {
