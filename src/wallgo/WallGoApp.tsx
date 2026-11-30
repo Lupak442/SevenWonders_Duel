@@ -32,6 +32,7 @@ import {
   placeInitialPiece,
   placeWall,
 } from './engine';
+import { GameSwitcherBar, NavGameId } from '../components/GameSwitcherBar';
 import { PartyBridge } from '../party/types';
 import { getSavedPlayerName, savePlayerName } from '../utils/playerName';
 import { WallEdge, WallGoDifficulty, WallGoState } from './types';
@@ -39,6 +40,7 @@ import './wallgo.css';
 
 interface WallGoAppProps {
   onBackToSevenWonders: () => void;
+  onNavigateGame?: (game: NavGameId) => void;
   partyBridge?: PartyBridge<WallGoState>;
 }
 
@@ -54,6 +56,7 @@ const PLAYER_COLORS = ['#38bdf8', '#fb7185', '#facc15'];
 
 export const WallGoApp: React.FC<WallGoAppProps> = ({
   onBackToSevenWonders,
+  onNavigateGame,
   partyBridge,
 }) => {
   const [state, setState] = useState<WallGoState | null>(
@@ -306,15 +309,19 @@ export const WallGoApp: React.FC<WallGoAppProps> = ({
   // ======================== LOBBY VIEW ========================
   if (!state) {
     return (
-      <div className="wg-lobby-screen">
-        <button
-          type="button"
-          className="wg-top-switch-btn"
-          onClick={onBackToSevenWonders}
-        >
-          <ArrowLeft size={15} />
-          <span>7 Wonders로 돌아가기</span>
-        </button>
+      <div className="wg-lobby-screen" style={{ flexDirection: 'column' }}>
+        {onNavigateGame ? (
+          <GameSwitcherBar currentGame="wallgo" onNavigate={onNavigateGame} />
+        ) : (
+          <button
+            type="button"
+            className="wg-top-switch-btn"
+            onClick={onBackToSevenWonders}
+          >
+            <ArrowLeft size={15} />
+            <span>7 Wonders로 돌아가기</span>
+          </button>
+        )}
 
         <div className="lobby-card wg-lobby-card">
           <div className="wg-hero-banner">

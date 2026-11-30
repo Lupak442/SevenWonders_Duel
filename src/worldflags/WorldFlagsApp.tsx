@@ -12,6 +12,7 @@ import {
   Trophy,
   User,
 } from 'lucide-react';
+import { GameSwitcherBar, NavGameId } from '../components/GameSwitcherBar';
 import { PartyBridge } from '../party/types';
 import { getSavedPlayerName, savePlayerName } from '../utils/playerName';
 import {
@@ -31,6 +32,7 @@ import './worldflags.css';
 
 interface WorldFlagsAppProps {
   onBackToSevenWonders: () => void;
+  onNavigateGame?: (game: NavGameId) => void;
   partyBridge?: PartyBridge<WorldFlagsState>;
 }
 
@@ -44,6 +46,7 @@ function getDefaultWsUrl(): string {
 
 export const WorldFlagsApp: React.FC<WorldFlagsAppProps> = ({
   onBackToSevenWonders,
+  onNavigateGame,
   partyBridge,
 }) => {
   const initialRoomParam =
@@ -281,13 +284,24 @@ export const WorldFlagsApp: React.FC<WorldFlagsAppProps> = ({
   if (!state) {
     return (
       <div className="wf-screen">
-        <div className="wf-topbar">
-          <button type="button" className="wf-pill-btn" onClick={onBackToSevenWonders}>
-            <ArrowLeft size={14} /> 메인 로비로
-          </button>
-        </div>
+        {onNavigateGame ? (
+          <GameSwitcherBar currentGame="worldflags" onNavigate={onNavigateGame} />
+        ) : (
+          <div className="wf-topbar">
+            <button type="button" className="wf-pill-btn" onClick={onBackToSevenWonders}>
+              <ArrowLeft size={14} /> 메인 로비로
+            </button>
+          </div>
+        )}
 
         <div className="wf-card">
+          <div className="game-lobby-banner-wrap">
+            <img src="/art/worldflags_hero.jpg" alt="만국기" className="game-lobby-banner-img" />
+            <div className="game-lobby-banner-scrim" />
+            <div className="game-lobby-emblem">
+              <Flag size={14} /> WORLD FLAGS · 195개국 암기
+            </div>
+          </div>
           <div className="wf-hero">
             <div style={{ fontSize: '0.78rem', color: '#38bdf8', fontWeight: 700 }}>
               195개국 UN 회원국 + 옵서버 2개국 · 3라운드 암기 &amp; 스피드 배틀

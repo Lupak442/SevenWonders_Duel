@@ -13,6 +13,7 @@ import {
   Trophy,
   Users,
 } from 'lucide-react';
+import { GameSwitcherBar, NavGameId } from '../components/GameSwitcherBar';
 import { PartyBridge } from '../party/types';
 import { getSavedPlayerName, savePlayerName } from '../utils/playerName';
 import { performGradationAITurn } from './ai';
@@ -33,6 +34,7 @@ import './gradation.css';
 
 interface GradationAppProps {
   onBackToSevenWonders: () => void;
+  onNavigateGame?: (game: NavGameId) => void;
   partyBridge?: PartyBridge<GradationState>;
 }
 
@@ -53,6 +55,7 @@ const COLOR_HEX: Record<string, string> = {
 
 export const GradationApp: React.FC<GradationAppProps> = ({
   onBackToSevenWonders,
+  onNavigateGame,
   partyBridge,
 }) => {
   const initialRoomParam =
@@ -300,13 +303,24 @@ export const GradationApp: React.FC<GradationAppProps> = ({
   if (!state) {
     return (
       <div className="gd-screen">
-        <div className="gd-topbar">
-          <button type="button" className="gd-pill-btn" onClick={onBackToSevenWonders}>
-            <ArrowLeft size={14} /> 메인 로비로
-          </button>
-        </div>
+        {onNavigateGame ? (
+          <GameSwitcherBar currentGame="gradation" onNavigate={onNavigateGame} />
+        ) : (
+          <div className="gd-topbar">
+            <button type="button" className="gd-pill-btn" onClick={onBackToSevenWonders}>
+              <ArrowLeft size={14} /> 메인 로비로
+            </button>
+          </div>
+        )}
 
         <div className="gd-card">
+          <div className="game-lobby-banner-wrap">
+            <img src="/art/gradation_hero.jpg" alt="그라데이션" className="game-lobby-banner-img" />
+            <div className="game-lobby-banner-scrim" />
+            <div className="game-lobby-emblem">
+              <Sparkles size={14} /> GRADATION · 데블스 플랜 S3
+            </div>
+          </div>
           <div className="gd-hero">
             <div style={{ fontSize: '0.78rem', color: '#facc15', fontWeight: 700 }}>
               데블스 플랜: 데드 어게인 · 1:1 숫자 &amp; 색깔 추리 심리전

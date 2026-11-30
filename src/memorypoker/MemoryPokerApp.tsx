@@ -12,6 +12,7 @@ import {
   Trophy,
   Users,
 } from 'lucide-react';
+import { GameSwitcherBar, NavGameId } from '../components/GameSwitcherBar';
 import { PartyBridge } from '../party/types';
 import { getSavedPlayerName, savePlayerName } from '../utils/playerName';
 import {
@@ -36,6 +37,7 @@ import './memorypoker.css';
 
 interface MemoryPokerAppProps {
   onBackToSevenWonders: () => void;
+  onNavigateGame?: (game: NavGameId) => void;
   partyBridge?: PartyBridge<MemoryPokerState>;
 }
 
@@ -100,6 +102,7 @@ function CardFace({
 
 export const MemoryPokerApp: React.FC<MemoryPokerAppProps> = ({
   onBackToSevenWonders,
+  onNavigateGame,
   partyBridge,
 }) => {
   const initialRoomParam =
@@ -310,13 +313,24 @@ export const MemoryPokerApp: React.FC<MemoryPokerAppProps> = ({
   if (!state) {
     return (
       <div className="mp-screen">
-        <div className="mp-topbar">
-          <button type="button" className="mp-pill-btn" onClick={onBackToSevenWonders}>
-            <ArrowLeft size={14} /> 메인 로비로
-          </button>
-        </div>
+        {onNavigateGame ? (
+          <GameSwitcherBar currentGame="memorypoker" onNavigate={onNavigateGame} />
+        ) : (
+          <div className="mp-topbar">
+            <button type="button" className="mp-pill-btn" onClick={onBackToSevenWonders}>
+              <ArrowLeft size={14} /> 메인 로비로
+            </button>
+          </div>
+        )}
 
         <div className="mp-card">
+          <div className="game-lobby-banner-wrap">
+            <img src="/art/memorypoker_hero.jpg" alt="기억 포커" className="game-lobby-banner-img" />
+            <div className="game-lobby-banner-scrim" />
+            <div className="game-lobby-emblem">
+              <Sparkles size={14} /> MEMORY POKER · 5판 3선승
+            </div>
+          </div>
           <div className="mp-hero">
             <div style={{ fontSize: '0.78rem', color: '#34d399', fontWeight: 700 }}>
               4×4 암기 + 공유 카드 3장 · 5판 3선승제 족보 심리전

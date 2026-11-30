@@ -264,23 +264,48 @@ export function App({ partyBridge }: { partyBridge?: PartyBridge<GameState> } = 
   }
 
   if (!partyBridge && activeGame === 'wallgo') {
-    return <WallGoApp onBackToSevenWonders={() => setActiveGame('seven')} />;
+    return (
+      <WallGoApp
+        onBackToSevenWonders={() => setActiveGame('seven')}
+        onNavigateGame={(g) => setActiveGame(g)}
+      />
+    );
   }
 
   if (!partyBridge && activeGame === 'hitstay') {
-    return <HitStayApp onBackToSevenWonders={() => setActiveGame('seven')} />;
+    return (
+      <HitStayApp
+        onBackToSevenWonders={() => setActiveGame('seven')}
+        onNavigateGame={(g) => setActiveGame(g)}
+      />
+    );
   }
 
   if (!partyBridge && activeGame === 'gradation') {
-    return <GradationApp onBackToSevenWonders={() => setActiveGame('seven')} />;
+    return (
+      <GradationApp
+        onBackToSevenWonders={() => setActiveGame('seven')}
+        onNavigateGame={(g) => setActiveGame(g)}
+      />
+    );
   }
 
   if (!partyBridge && activeGame === 'worldflags') {
-    return <WorldFlagsApp onBackToSevenWonders={() => setActiveGame('seven')} />;
+    return (
+      <WorldFlagsApp
+        onBackToSevenWonders={() => setActiveGame('seven')}
+        onNavigateGame={(g) => setActiveGame(g)}
+      />
+    );
   }
 
   if (!partyBridge && activeGame === 'memorypoker') {
-    return <MemoryPokerApp onBackToSevenWonders={() => setActiveGame('seven')} />;
+    return (
+      <MemoryPokerApp
+        onBackToSevenWonders={() => setActiveGame('seven')}
+        onNavigateGame={(g) => setActiveGame(g)}
+      />
+    );
   }
 
   if (!state) {
@@ -292,12 +317,7 @@ export function App({ partyBridge }: { partyBridge?: PartyBridge<GameState> } = 
           onCreateOnline={handleCreateOnline}
           onJoinOnline={handleJoinOnline}
           onOpenRules={() => setShowRules(true)}
-          onSwitchToWallGo={() => setActiveGame('wallgo')}
-          onSwitchToHitStay={() => setActiveGame('hitstay')}
-          onSwitchToGradation={() => setActiveGame('gradation')}
-          onSwitchToWorldFlags={() => setActiveGame('worldflags')}
-          onSwitchToMemoryPoker={() => setActiveGame('memorypoker')}
-          onSwitchToParty={() => setActiveGame('party')}
+          onNavigateGame={(g) => setActiveGame(g)}
           onlineStatus={onlineStatus}
         />
         {showRules && <RulesModal onClose={() => setShowRules(false)} />}

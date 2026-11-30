@@ -31,6 +31,7 @@ import {
   startNextRound,
   toggleShowHandOnEnd,
 } from './engine';
+import { GameSwitcherBar, NavGameId } from '../components/GameSwitcherBar';
 import { PartyBridge } from '../party/types';
 import { getSavedPlayerName, savePlayerName } from '../utils/playerName';
 import { HitStayDifficulty, HitStayState, SeatConfig } from './types';
@@ -38,6 +39,7 @@ import './hitstay.css';
 
 interface HitStayAppProps {
   onBackToSevenWonders: () => void;
+  onNavigateGame?: (game: NavGameId) => void;
   partyBridge?: PartyBridge<HitStayState>;
 }
 
@@ -51,6 +53,7 @@ function getDefaultWsUrl(): string {
 
 export const HitStayApp: React.FC<HitStayAppProps> = ({
   onBackToSevenWonders,
+  onNavigateGame,
   partyBridge,
 }) => {
   const [state, setState] = useState<HitStayState | null>(
@@ -292,15 +295,19 @@ export const HitStayApp: React.FC<HitStayAppProps> = ({
   // ======================== LOBBY VIEW ========================
   if (!state) {
     return (
-      <div className="hs-lobby-screen">
-        <button
-          type="button"
-          className="wg-top-switch-btn"
-          onClick={onBackToSevenWonders}
-        >
-          <ArrowLeft size={15} />
-          <span>7 Wonders로 돌아가기</span>
-        </button>
+      <div className="hs-lobby-screen" style={{ flexDirection: 'column' }}>
+        {onNavigateGame ? (
+          <GameSwitcherBar currentGame="hitstay" onNavigate={onNavigateGame} />
+        ) : (
+          <button
+            type="button"
+            className="wg-top-switch-btn"
+            onClick={onBackToSevenWonders}
+          >
+            <ArrowLeft size={15} />
+            <span>7 Wonders로 돌아가기</span>
+          </button>
+        )}
 
         <div className="lobby-card hs-lobby-card">
           <div className="lobby-badge-row">

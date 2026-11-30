@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { BookOpen, Bot, Dices, Flag, Globe, Grid3X3, Landmark, Plus, Shield, Sparkles, Swords, Users } from 'lucide-react';
+import { BookOpen, Bot, Globe, Landmark, Plus, Shield, Sparkles, Swords, Users } from 'lucide-react';
 import { AIDifficulty } from '../engine/types';
 import { getSavedPlayerName, savePlayerName } from '../utils/playerName';
-import { InstallAppButton } from './InstallAppButton';
+import { GameSwitcherBar, NavGameId } from './GameSwitcherBar';
 
 interface LobbyProps {
   onStartAI: (
@@ -18,12 +18,7 @@ interface LobbyProps {
   onCreateOnline: (serverUrl: string, playerName: string) => void;
   onJoinOnline: (serverUrl: string, roomCode: string, playerName: string) => void;
   onOpenRules: () => void;
-  onSwitchToWallGo: () => void;
-  onSwitchToHitStay: () => void;
-  onSwitchToGradation: () => void;
-  onSwitchToWorldFlags: () => void;
-  onSwitchToMemoryPoker: () => void;
-  onSwitchToParty: () => void;
+  onNavigateGame: (game: NavGameId) => void;
   onlineStatus: string | null;
 }
 
@@ -45,12 +40,7 @@ export const Lobby: React.FC<LobbyProps> = ({
   onCreateOnline,
   onJoinOnline,
   onOpenRules,
-  onSwitchToWallGo,
-  onSwitchToHitStay,
-  onSwitchToGradation,
-  onSwitchToWorldFlags,
-  onSwitchToMemoryPoker,
-  onSwitchToParty,
+  onNavigateGame,
   onlineStatus,
 }) => {
   const [difficulty, setDifficulty] = useState<AIDifficulty>('normal');
@@ -69,66 +59,7 @@ export const Lobby: React.FC<LobbyProps> = ({
 
   return (
     <div className="lobby-screen">
-      <div className="top-game-switchers">
-        <div className="top-primary-actions">
-          <button
-            type="button"
-            className="game-switch-pill"
-            style={{
-              borderColor: 'rgba(250, 204, 21, 0.55)',
-              background: 'rgba(234, 179, 8, 0.16)',
-              color: '#fef08a',
-            }}
-            onClick={onSwitchToParty}
-          >
-            <Users size={14} />
-            <span>🎉 통합 파티 룸</span>
-          </button>
-          <InstallAppButton />
-        </div>
-        <div className="top-games-grid">
-          <button
-            type="button"
-            className="game-switch-pill"
-            onClick={onSwitchToWallGo}
-          >
-            <Grid3X3 size={14} />
-            <span>벽바둑 2</span>
-          </button>
-          <button
-            type="button"
-            className="game-switch-pill"
-            onClick={onSwitchToHitStay}
-          >
-            <Dices size={14} />
-            <span>힛 &amp; 스테이</span>
-          </button>
-          <button
-            type="button"
-            className="game-switch-pill"
-            onClick={onSwitchToGradation}
-          >
-            <Sparkles size={14} />
-            <span>그라데이션</span>
-          </button>
-          <button
-            type="button"
-            className="game-switch-pill"
-            onClick={onSwitchToWorldFlags}
-          >
-            <Flag size={14} />
-            <span>만국기</span>
-          </button>
-          <button
-            type="button"
-            className="game-switch-pill"
-            onClick={onSwitchToMemoryPoker}
-          >
-            <Swords size={14} />
-            <span>기억 포커</span>
-          </button>
-        </div>
-      </div>
+      <GameSwitcherBar currentGame="seven" onNavigate={onNavigateGame} />
       <div className="lobby-ambient-glow" aria-hidden="true" />
       <div className="lobby-card">
         <div className="lobby-badge-row">
