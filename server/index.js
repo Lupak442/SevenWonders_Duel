@@ -132,11 +132,19 @@ const server = http.createServer(async (req, res) => {
             }))
         : [];
 
+      const normalizeWord = (s) =>
+        String(s || '')
+          .split('(')[0]
+          .trim()
+          .toLowerCase();
+
       const top = guesses[0];
+      const normTarget = normalizeWord(targetWord);
+      const normTop = normalizeWord(top?.word);
       const matched = Boolean(
-        targetWord &&
+        normTarget &&
           top &&
-          top.word === targetWord &&
+          (top.word === targetWord || normTop === normTarget) &&
           top.confidence >= 0.45
       );
 
