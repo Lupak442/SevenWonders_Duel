@@ -1,5 +1,5 @@
 import React from 'react';
-import { Dices, Flag, Grid3X3, Landmark, Sparkles, Swords, Users } from 'lucide-react';
+import { Dices, Flag, Grid3X3, Landmark, Pencil, Sparkles, Swords, Users } from 'lucide-react';
 import { InstallAppButton } from './InstallAppButton';
 
 export type NavGameId =
@@ -9,6 +9,7 @@ export type NavGameId =
   | 'gradation'
   | 'worldflags'
   | 'memorypoker'
+  | 'speedsketch'
   | 'party';
 
 interface GameSwitcherBarProps {
@@ -27,6 +28,7 @@ const GAMES: {
   { id: 'gradation', label: '그라데이션', icon: <Sparkles size={13} /> },
   { id: 'worldflags', label: '만국기', icon: <Flag size={13} /> },
   { id: 'memorypoker', label: '기억 포커', icon: <Swords size={13} /> },
+  { id: 'speedsketch', label: '스피드 스케치', icon: <Pencil size={13} /> },
 ];
 
 export const GameSwitcherBar: React.FC<GameSwitcherBarProps> = ({

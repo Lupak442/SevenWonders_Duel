@@ -29,6 +29,7 @@ import { HitStayApp } from './hitstay/HitStayApp';
 import { MemoryPokerApp } from './memorypoker/MemoryPokerApp';
 import { PartyHub } from './party/PartyHub';
 import { PartyBridge } from './party/types';
+import { SpeedSketchApp } from './speedsketch/SpeedSketchApp';
 import { WallGoApp } from './wallgo/WallGoApp';
 import { WorldFlagsApp } from './worldflags/WorldFlagsApp';
 import { performAITurn } from './engine/ai';
@@ -57,10 +58,18 @@ export function App({ partyBridge }: { partyBridge?: PartyBridge<GameState> } = 
     if (params.get('gd')) return 'gradation' as const;
     if (params.get('wf')) return 'worldflags' as const;
     if (params.get('mp')) return 'memorypoker' as const;
+    if (params.get('ss')) return 'speedsketch' as const;
     return 'seven' as const;
   })();
   const [activeGame, setActiveGame] = useState<
-    'seven' | 'wallgo' | 'hitstay' | 'gradation' | 'worldflags' | 'memorypoker' | 'party'
+    | 'seven'
+    | 'wallgo'
+    | 'hitstay'
+    | 'gradation'
+    | 'worldflags'
+    | 'memorypoker'
+    | 'speedsketch'
+    | 'party'
   >(initialGame);
   const [state, setState] = useState<GameState | null>(
     partyBridge ? partyBridge.syncedState : null
@@ -302,6 +311,15 @@ export function App({ partyBridge }: { partyBridge?: PartyBridge<GameState> } = 
   if (!partyBridge && activeGame === 'memorypoker') {
     return (
       <MemoryPokerApp
+        onBackToSevenWonders={() => setActiveGame('seven')}
+        onNavigateGame={(g) => setActiveGame(g)}
+      />
+    );
+  }
+
+  if (!partyBridge && activeGame === 'speedsketch') {
+    return (
+      <SpeedSketchApp
         onBackToSevenWonders={() => setActiveGame('seven')}
         onNavigateGame={(g) => setActiveGame(g)}
       />

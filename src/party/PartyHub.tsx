@@ -32,6 +32,9 @@ import { createInitialWallGoState } from '../wallgo/engine';
 import { WallGoApp } from '../wallgo/WallGoApp';
 import { WallGoState } from '../wallgo/types';
 import { getSavedPlayerName, savePlayerName } from '../utils/playerName';
+import { createInitialSpeedSketchState } from '../speedsketch/engine';
+import { SpeedSketchApp } from '../speedsketch/SpeedSketchApp';
+import { SpeedSketchState } from '../speedsketch/types';
 import { createInitialWorldFlagsState } from '../worldflags/engine';
 import { WorldFlagsApp } from '../worldflags/WorldFlagsApp';
 import { WorldFlagsState } from '../worldflags/types';
@@ -75,7 +78,7 @@ export const PartyHub: React.FC<PartyHubProps> = ({
 
   // Host game picker state
   const [selectedGame, setSelectedGame] = useState<
-    'seven' | 'wallgo' | 'hitstay' | 'gradation' | 'worldflags' | 'memorypoker'
+    'seven' | 'wallgo' | 'hitstay' | 'gradation' | 'worldflags' | 'memorypoker' | 'speedsketch'
   >('hitstay');
   const [wallGoMode, setWallGoMode] = useState<2 | 3>(2);
   const [fillBots, setFillBots] = useState(true);
@@ -174,7 +177,7 @@ export const PartyHub: React.FC<PartyHubProps> = ({
       ? 2
       : selectedGame === 'wallgo'
         ? wallGoMode
-        : selectedGame === 'worldflags'
+        : selectedGame === 'worldflags' || selectedGame === 'speedsketch'
           ? 6
           : 4;
   const minPlayers =
@@ -276,6 +279,11 @@ export const PartyHub: React.FC<PartyHubProps> = ({
         difficulty: 'normal',
         p0Name: chosenMembers[0].name,
         p1Name: chosenMembers[1].name,
+      });
+    } else if (selectedGame === 'speedsketch') {
+      initialState = createInitialSpeedSketchState({
+        mode: 'online',
+        playerNames: chosenMembers.map((m) => m.name),
       });
     } else if (selectedGame === 'wallgo') {
       const targetCount = wallGoMode;
@@ -441,6 +449,19 @@ export const PartyHub: React.FC<PartyHubProps> = ({
               mySeatIndex,
               isHost,
               syncedState: room.gameState as MemoryPokerState,
+              onSyncState: handleSyncState,
+              onReturnToHub: handleReturnToHub,
+            }}
+          />
+        )}
+
+        {room.activeGame === 'speedsketch' && (
+          <SpeedSketchApp
+            onBackToSevenWonders={handleReturnToHub}
+            partyBridge={{
+              mySeatIndex,
+              isHost,
+              syncedState: room.gameState as SpeedSketchState,
               onSyncState: handleSyncState,
               onReturnToHub: handleReturnToHub,
             }}
@@ -739,6 +760,20 @@ export const PartyHub: React.FC<PartyHubProps> = ({
                       <div className="party-game-card-meta">2인 5판 3선승 · 나머지 관전</div>
                     </div>
                   </button>
+
+                  <button
+                    type="button"
+                    className={`party-game-card ${selectedGame === 'speedsketch' ? 'active' : ''}`}
+                    onClick={() => setSelectedGame('speedsketch')}
+                  >
+                    <img src="/art/speedsketch_hero.jpg" alt="" className="party-game-thumb" />
+                    <div className="party-game-body">
+                      <div className="party-game-card-title">
+                        <Sparkles size={16} color="#38bdf8" /> 스피드 스케치
+                      </div>
+                      <div className="party-game-card-meta">최대 6인 동시 출전 · AI 그림 맞히기</div>
+                    </div>
+                  </button>
                 </div>
 
                 {(selectedGame === 'wallgo' || selectedGame === 'hitstay') && (
@@ -817,7 +852,9 @@ export const PartyHub: React.FC<PartyHubProps> = ({
                       ? `그라데이션 시작 (${selectedIds.length}명 출전)`
                       : selectedGame === 'memorypoker'
                         ? `기억 포커 시작 (${selectedIds.length}명 출전)`
-                        : selectedGame === 'worldflags'
+                        : selectedGame === 'speedsketch'
+                          ? `스피드 스케치 시작 (${selectedIds.length}명 전원 출전)`
+                          : selectedGame === 'worldflags'
                           ? `만국기 시작 (${selectedIds.length}명 전원 출전)`
                           : selectedGame === 'wallgo'
                             ? `벽바둑 2 (${wallGoMode}인전) 시작 (${selectedIds.length}명 출전)`

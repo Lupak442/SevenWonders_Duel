@@ -5,7 +5,8 @@ export type PartyGameId =
   | 'hitstay'
   | 'gradation'
   | 'worldflags'
-  | 'memorypoker';
+  | 'memorypoker'
+  | 'speedsketch';
 
 export interface PartyMember {
   id: string;
