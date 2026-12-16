@@ -13,8 +13,11 @@ export interface SketchPlayerState {
   name: string;
   totalScore: number;
   solvedCount: number;
-  /** roundIndex (0..4) -> { solved, timeMs, points } */
-  roundResults: Record<number, { solved: boolean; timeMs: number; points: number }>;
+  /** roundIndex (0..4) -> { solved, timeMs, points, drawingUrl } */
+  roundResults: Record<
+    number,
+    { solved: boolean; timeMs: number; points: number; drawingUrl?: string }
+  >;
 }
 
 export interface SpeedSketchState {

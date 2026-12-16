@@ -31,7 +31,8 @@ export function recordSketchRoundResult(
   playerId: number,
   solved: boolean,
   timeMs: number,
-  now = Date.now()
+  now = Date.now(),
+  drawingUrl?: string
 ): SpeedSketchState {
   if (state.phase !== 'playing') return state;
   const existing = state.players[playerId]?.roundResults[state.roundIndex];
@@ -49,7 +50,7 @@ export function recordSketchRoundResult(
       solvedCount: p.solvedCount + (solved ? 1 : 0),
       roundResults: {
         ...p.roundResults,
-        [state.roundIndex]: { solved, timeMs: clampedMs, points },
+        [state.roundIndex]: { solved, timeMs: clampedMs, points, drawingUrl },
       },
     };
   });

@@ -82,6 +82,7 @@ const server = http.createServer(async (req, res) => {
 
       const cleanBase64 = String(imageBase64).replace(/^data:image\/\w+;base64,/, '');
       const prompt = `당신은 '스피드 스케치' 그림 맞히기 AI입니다. 사용자가 방금 그린 스케치 이미지를 보고, 아래 후보 단어 목록 중 가장 일치하는 단어 최대 3개를 확률(0~1)과 함께 JSON으로만 답하세요.
+중요: 캔버스가 거의 비어 있거나 점·짧은 선 몇 개뿐이라 형태를 알아볼 수 없다면 절대 억지로 추측하지 말고 {"guesses":[]}를 반환하세요.
 후보 목록: ${candidates.join(', ')}
 반드시 다음 JSON 형식으로만 응답하세요:
 {"guesses":[{"word":"후보단어1","confidence":0.85},{"word":"후보단어2","confidence":0.1},{"word":"후보단어3","confidence":0.05}]}`;

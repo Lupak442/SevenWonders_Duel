@@ -137,6 +137,27 @@ export const SpeedSketchApp: React.FC<SpeedSketchAppProps> = ({
   const myResult =
     state && mySeat !== null ? state.players[mySeat]?.roundResults[state.roundIndex] : undefined;
 
+  const captureThumbnail = useCallback((): string | undefined => {
+    const src = canvasRef.current;
+    if (!src) return undefined;
+    try {
+      const off = document.createElement('canvas');
+      off.width = 240;
+      off.height = 180;
+      const ctx = off.getContext('2d');
+      if (!ctx) return undefined;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, off.width, off.height);
+      ctx.drawImage(src, 0, 0, off.width, off.height);
+      return off.toDataURL('image/jpeg', 0.65);
+    } catch {
+      return undefined;
+    }
+  }, []);
+
+  const getTotalInkPoints = () =>
+    strokesRef.current.reduce((acc, s) => acc + s.length, 0);
+
   // Countdown timer
   useEffect(() => {
     if (!state || state.phase !== 'playing') return;
@@ -144,16 +165,24 @@ export const SpeedSketchApp: React.FC<SpeedSketchAppProps> = ({
       const now = Date.now();
       setNowMs(now);
       const elapsed = now - localPhaseStartRef.current;
-      if (isHostController && elapsed >= ROUND_LIMIT_MS) {
-        applyAndSync((prev) =>
-          prev.phase === 'playing' ? finalizeSketchRoundTimeout(prev, now) : prev
-        );
+      if (elapsed >= ROUND_LIMIT_MS) {
+        if (mySeat !== null && !myResult) {
+          const thumb = captureThumbnail();
+          applyAndSync((prev) =>
+            recordSketchRoundResult(prev, mySeat, false, ROUND_LIMIT_MS, now, thumb)
+          );
+        }
+        if (isHostController && elapsed >= ROUND_LIMIT_MS + 300) {
+          applyAndSync((prev) =>
+            prev.phase === 'playing' ? finalizeSketchRoundTimeout(prev, now) : prev
+          );
+        }
       }
     }, 150);
     return () => window.clearInterval(id);
-  }, [state, isHostController, applyAndSync]);
+  }, [state, mySeat, myResult, isHostController, applyAndSync, captureThumbnail]);
 
-  // Periodic AI recognition loop (throttled every 1.4s while drawing to save free-tier quota)
+  // Periodic AI recognition loop (throttled every 1.4s while drawing; requires >=12 ink points!)
   useEffect(() => {
     if (!state || state.phase !== 'playing' || mySeat === null || myResult) return;
     const prompt = state.prompts[state.roundIndex];
@@ -161,6 +190,7 @@ export const SpeedSketchApp: React.FC<SpeedSketchAppProps> = ({
 
     const id = window.setInterval(async () => {
       if (!hasNewInkRef.current || guessingRef.current || !canvasRef.current) return;
+      if (getTotalInkPoints() < 12) return;
       hasNewInkRef.current = false;
       guessingRef.current = true;
       try {
@@ -182,8 +212,9 @@ export const SpeedSketchApp: React.FC<SpeedSketchAppProps> = ({
           setGuesses(data.guesses || []);
           if (data.matched) {
             const elapsed = Date.now() - localPhaseStartRef.current;
+            const thumb = captureThumbnail();
             applyAndSync((prev) =>
-              recordSketchRoundResult(prev, mySeat, true, elapsed, Date.now())
+              recordSketchRoundResult(prev, mySeat, true, elapsed, Date.now(), thumb)
             );
           }
         }
@@ -195,7 +226,7 @@ export const SpeedSketchApp: React.FC<SpeedSketchAppProps> = ({
     }, 1400);
 
     return () => window.clearInterval(id);
-  }, [state, mySeat, myResult, applyAndSync]);
+  }, [state, mySeat, myResult, applyAndSync, captureThumbnail]);
 
   const getCanvasPoint = (e: React.PointerEvent<HTMLCanvasElement>): StrokePoint => {
     const canvas = canvasRef.current!;
@@ -367,25 +398,27 @@ export const SpeedSketchApp: React.FC<SpeedSketchAppProps> = ({
                 </>
               ) : aiError ? (
                 <span style={{ color: '#fca5a5' }}>⚠️ {aiError}</span>
-              ) : guesses.length > 0 ? (
+              ) : (
                 <>
-                  <div style={{ fontSize: '0.82rem', color: '#94a3b8' }}>
-                    🤖 AI 실시간 Top 3 인식률 (1순위 45% 이상 시 정답!)
+                  <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>
+                    🤖 AI 실시간 Top 3 인식률 (1순위 45% 이상 시 정답 · 1.4초 주기)
                   </div>
                   <div className="ss-guess-bars">
-                    {guesses.slice(0, 3).map((g, i) => {
-                      const pct = Math.round(g.confidence * 100);
+                    {[0, 1, 2].map((i) => {
+                      const g = guesses[i];
+                      const pct = g ? Math.round(g.confidence * 100) : 0;
                       const isTarget =
+                        Boolean(g) &&
                         g.word.split('(')[0].trim() === prompt.target.split('(')[0].trim();
                       return (
-                        <div key={`${g.word}-${i}`} className="ss-guess-row">
+                        <div key={i} className="ss-guess-row">
                           <span className={`ss-guess-word ${isTarget ? 'is-target' : ''}`}>
-                            {i + 1}. {g.word.split('(')[0].trim()}
+                            {i + 1}. {g ? g.word.split('(')[0].trim() : '대기 중...'}
                           </span>
                           <div className="ss-guess-track">
                             <div
                               className={`ss-guess-fill ${isTarget ? 'is-target' : ''}`}
-                              style={{ width: `${Math.max(4, pct)}%` }}
+                              style={{ width: `${pct}%` }}
                             />
                           </div>
                           <span className="ss-guess-pct">{pct}%</span>
@@ -394,8 +427,6 @@ export const SpeedSketchApp: React.FC<SpeedSketchAppProps> = ({
                     })}
                   </div>
                 </>
-              ) : (
-                '🎨 아래 흰 캔버스에 그림을 그리면 AI가 실시간 Top 3 확률을 보여줍니다!'
               )}
             </div>
 
@@ -428,38 +459,49 @@ export const SpeedSketchApp: React.FC<SpeedSketchAppProps> = ({
             <h2 style={{ margin: '0 0 8px', color: '#fde047' }}>
               라운드 {state.roundIndex + 1} 종료 — 제시어: 「{prompt.target}」
             </h2>
-            <table className="wf-table" style={{ marginBottom: 16 }}>
-              <thead>
-                <tr>
-                  <th>플레이어</th>
-                  <th>결과</th>
-                  <th>누적 점수</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ranked.map((p) => {
-                  const r = p.roundResults[state.roundIndex];
-                  return (
-                    <tr key={p.id}>
-                      <td style={{ fontWeight: 700 }}>{p.name}</td>
-                      <td>
+
+            {/* Round Drawing Exhibition */}
+            <div className="ss-gallery-grid">
+              {ranked.map((p) => {
+                const r = p.roundResults[state.roundIndex];
+                return (
+                  <div key={p.id} className={`ss-gallery-card ${r?.solved ? 'solved' : ''}`}>
+                    {r?.drawingUrl ? (
+                      <img src={r.drawingUrl} alt={p.name} className="ss-gallery-img" />
+                    ) : (
+                      <div
+                        className="ss-gallery-img"
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          color: '#64748b',
+                          fontSize: '0.8rem',
+                        }}
+                      >
+                        그림 없음
+                      </div>
+                    )}
+                    <div className="ss-gallery-meta">
+                      <div style={{ fontWeight: 800 }}>{p.name}</div>
+                      <div style={{ color: r?.solved ? '#6ee7b7' : '#f87171', fontWeight: 700 }}>
                         {r?.solved
                           ? `✅ ${(r.timeMs / 1000).toFixed(1)}초 (+${r.points}점)`
                           : '❌ 시간 초과 (0점)'}
-                      </td>
-                      <td style={{ color: '#fde047', fontWeight: 800 }}>{p.totalScore}점</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
             {isHostController && (
               <button
                 type="button"
                 className="ss-btn-primary"
                 onClick={() => applyAndSync((prev) => advanceSketchRound(prev, Date.now()))}
               >
-                {state.roundIndex + 1 >= TOTAL_SKETCH_ROUNDS ? '최종 결과 보기' : '다음 라운드 시작'}
+                {state.roundIndex + 1 >= TOTAL_SKETCH_ROUNDS ? '최종 결과 & 전시관 보기' : '다음 라운드 시작'}
               </button>
             )}
           </div>
@@ -493,6 +535,61 @@ export const SpeedSketchApp: React.FC<SpeedSketchAppProps> = ({
                 ))}
               </tbody>
             </table>
+
+            {/* Full 5-Round Drawing Gallery Exhibition */}
+            <div style={{ textAlign: 'left', marginTop: 18, marginBottom: 18 }}>
+              <div
+                style={{
+                  fontSize: '0.92rem',
+                  fontWeight: 900,
+                  color: '#38bdf8',
+                  marginBottom: 10,
+                  textAlign: 'center',
+                }}
+              >
+                🖼️ 전체 라운드 그림 전시관
+              </div>
+              {state.prompts.map((pr, rIdx) => (
+                <div key={rIdx} style={{ marginBottom: 14 }}>
+                  <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#fde047', marginBottom: 6 }}>
+                    {rIdx + 1}라운드 · 「{pr.target}」
+                  </div>
+                  <div className="ss-gallery-grid" style={{ margin: 0 }}>
+                    {state.players.map((p) => {
+                      const r = p.roundResults[rIdx];
+                      return (
+                        <div key={p.id} className={`ss-gallery-card ${r?.solved ? 'solved' : ''}`}>
+                          {r?.drawingUrl ? (
+                            <img src={r.drawingUrl} alt={pr.target} className="ss-gallery-img" />
+                          ) : (
+                            <div
+                              className="ss-gallery-img"
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                color: '#64748b',
+                                fontSize: '0.78rem',
+                              }}
+                            >
+                              그림 없음
+                            </div>
+                          )}
+                          <div className="ss-gallery-meta">
+                            <div style={{ fontWeight: 800 }}>{p.name}</div>
+                            <div style={{ color: r?.solved ? '#6ee7b7' : '#f87171', fontSize: '0.74rem' }}>
+                              {r?.solved
+                                ? `✅ ${(r.timeMs / 1000).toFixed(1)}초 (+${r.points}점)`
+                                : '❌ 실패'}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
             <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
               {isHostController && (
                 <button

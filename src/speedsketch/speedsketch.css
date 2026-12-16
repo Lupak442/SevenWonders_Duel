@@ -94,6 +94,8 @@
 
 .ss-ai-bubble {
   max-width: 520px;
+  min-height: 112px;
+  box-sizing: border-box;
   margin: 0 auto 12px;
   padding: 10px 14px;
   border-radius: 12px;
@@ -103,6 +105,41 @@
   font-size: 0.9rem;
   font-weight: 700;
   color: #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.ss-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.ss-gallery-card {
+  background: rgba(30, 41, 59, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 12px;
+  overflow: hidden;
+  text-align: center;
+}
+
+.ss-gallery-card.solved {
+  border-color: rgba(52, 211, 153, 0.65);
+}
+
+.ss-gallery-img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: #ffffff;
+  display: block;
+}
+
+.ss-gallery-meta {
+  padding: 7px 8px;
+  font-size: 0.78rem;
 }
 
 .ss-ai-bubble.solved {
