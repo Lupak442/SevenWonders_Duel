@@ -313,7 +313,6 @@ export const SpeedSketchApp: React.FC<SpeedSketchAppProps> = ({
   const prompt = state.prompts[state.roundIndex];
   const elapsed = Math.max(0, nowMs - localPhaseStartRef.current);
   const leftSec = Math.max(0, Math.ceil((ROUND_LIMIT_MS - elapsed) / 1000));
-  const topGuess = guesses[0];
 
   return (
     <div className="ss-screen">
@@ -368,13 +367,35 @@ export const SpeedSketchApp: React.FC<SpeedSketchAppProps> = ({
                 </>
               ) : aiError ? (
                 <span style={{ color: '#fca5a5' }}>⚠️ {aiError}</span>
-              ) : topGuess ? (
+              ) : guesses.length > 0 ? (
                 <>
-                  🤖 AI 추측: <strong>「{topGuess.word}」</strong> ({Math.round(topGuess.confidence * 100)}%)
-                  {guesses[1] ? ` · ${guesses[1].word}` : ''}
+                  <div style={{ fontSize: '0.82rem', color: '#94a3b8' }}>
+                    🤖 AI 실시간 Top 3 인식률 (1순위 45% 이상 시 정답!)
+                  </div>
+                  <div className="ss-guess-bars">
+                    {guesses.slice(0, 3).map((g, i) => {
+                      const pct = Math.round(g.confidence * 100);
+                      const isTarget =
+                        g.word.split('(')[0].trim() === prompt.target.split('(')[0].trim();
+                      return (
+                        <div key={`${g.word}-${i}`} className="ss-guess-row">
+                          <span className={`ss-guess-word ${isTarget ? 'is-target' : ''}`}>
+                            {i + 1}. {g.word.split('(')[0].trim()}
+                          </span>
+                          <div className="ss-guess-track">
+                            <div
+                              className={`ss-guess-fill ${isTarget ? 'is-target' : ''}`}
+                              style={{ width: `${Math.max(4, pct)}%` }}
+                            />
+                          </div>
+                          <span className="ss-guess-pct">{pct}%</span>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </>
               ) : (
-                '🎨 아래 흰 캔버스에 그림을 그리면 AI가 실시간으로 맞힙니다!'
+                '🎨 아래 흰 캔버스에 그림을 그리면 AI가 실시간 Top 3 확률을 보여줍니다!'
               )}
             </div>
 
